@@ -36,309 +36,366 @@ verified = 2026-12-06
 [[ability]]
 id = "service.construct"
 upstream = "Purifier construction requires loaded purifier configuration"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "service.instance"
 upstream = "Purifier::getInstance exposes the configured underlying sanitizer"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "clean.string"
 upstream = "Purifier::clean with one HTML string"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 core = true
 
 [[ability]]
 id = "clean.array"
 upstream = "Purifier::clean recursively preserves array shape and keys"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 core = true
 
 [[ability]]
 id = "clean.overrides"
 upstream = "Purifier::clean accepts a per-call directive map"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 core = true
 
 [[ability]]
 id = "clean.hook"
 upstream = "Purifier::clean accepts a post-create config hook"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "helper.clean"
 upstream = "clean helper dispatches to the purifier service"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 core = true
 
 [[ability]]
 id = "facade.clean"
 upstream = "Purifier facade dispatches to the purifier service"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "provider.register"
 upstream = "PurifierServiceProvider registration, default config merge, singleton and class alias"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 core = true
 
 [[ability]]
 id = "provider.boot.laravel"
 upstream = "PurifierServiceProvider publishes configuration in Laravel"
-status = "planned"
+status = "diverged"
+reason = "Laravel for Rust loads typed application configuration and has no PHP config file to publish."
 
 [[ability]]
 id = "provider.boot.lumen"
 upstream = "PurifierServiceProvider loads purifier configuration in Lumen"
-status = "planned"
+status = "diverged"
+reason = "The Rust adapter does not integrate with the PHP Lumen framework."
 
 [[ability]]
 id = "provider.provides"
 upstream = "PurifierServiceProvider advertises the purifier service"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "provider.discovery"
 upstream = "Composer auto-discovery advertises the provider and facade"
-status = "planned"
+status = "diverged"
+reason = "Register the Rust service provider explicitly; Composer discovery does not apply."
 
 [[ability]]
 id = "cast.both.config"
 upstream = "CleanHtml accepts an optional cleaning policy"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.both.get"
 upstream = "CleanHtml cleans on read"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.both.set"
 upstream = "CleanHtml cleans on write"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.input.config"
 upstream = "CleanHtmlInput accepts an optional cleaning policy"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.input.get"
 upstream = "CleanHtmlInput returns the stored value unchanged"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.input.set"
 upstream = "CleanHtmlInput cleans on write"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.output.config"
 upstream = "CleanHtmlOutput accepts an optional cleaning policy"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.output.get"
 upstream = "CleanHtmlOutput cleans on read"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "cast.output.set"
 upstream = "CleanHtmlOutput returns the submitted value unchanged"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "profile.default"
 upstream = "settings.default is the built-in default policy"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 core = true
 
 [[ability]]
 id = "profile.test"
 upstream = "settings.test enables HTML IDs"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
 id = "profile.youtube"
 upstream = "settings.youtube permits selected hosted embeds"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 core = true
 
 [[ability]]
 id = "profile.custom"
 upstream = "Application-defined profiles in settings"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 core = true
 
 [[ability]]
 id = "profile.unknown"
 upstream = "Unknown named profiles use engine defaults"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
 id = "config.encoding"
 upstream = "purifier.encoding defaults to UTF-8"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "config.finalize"
 upstream = "purifier.finalize defaults to true"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "config.ignore-non-strings"
 upstream = "purifier.ignoreNonStrings defaults to false"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
 
 [[ability]]
 id = "config.cache-path"
 upstream = "purifier.cachePath defaults to storage/app/purifier"
-status = "planned"
+status = "diverged"
+reason = "Rust compiles definitions in memory and does not create a PHP definition cache directory."
 
 [[ability]]
 id = "config.cache-file-mode"
 upstream = "purifier.cacheFileMode defaults to 0755"
-status = "planned"
+status = "diverged"
+reason = "Rust writes no PHP definition cache file and has no corresponding filesystem permissions."
 
 [[ability]]
 id = "config.settings"
 upstream = "purifier.settings selects named directive maps"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 core = true
 
 [[ability]]
 id = "config.custom-definition"
 upstream = "settings.custom_definition adds definitions and controls their cache identity"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
 id = "config.custom-elements"
 upstream = "settings.custom_elements extends supported element definitions"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
 id = "config.custom-attributes"
 upstream = "settings.custom_attributes extends supported attribute definitions"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures", "crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
 id = "config.html-doctype"
 upstream = "HTML.Doctype (default profile uses HTML 4.01 Transitional)"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 
 [[ability]]
 id = "config.html-allowed"
 upstream = "HTML.Allowed restricts eligible elements and attributes"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures", "crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "config.html-allowed-elements"
 upstream = "HTML.AllowedElements restricts elements separately"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "config.html-allowed-attributes"
 upstream = "HTML.AllowedAttributes restricts attributes separately"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "config.safe-iframe"
 upstream = "HTML.SafeIframe enables otherwise excluded iframes"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 core = true
 
 [[ability]]
 id = "config.iframe-regexp"
 upstream = "URI.SafeIframeRegexp restricts allowed iframe sources"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 core = true
 
 [[ability]]
 id = "config.allowed-schemes"
 upstream = "URI.AllowedSchemes restricts explicit URI schemes"
+# Explicit schemes are exact in Rust (including HTTP). Pending review of the security difference.
 status = "planned"
 core = true
 
 [[ability]]
 id = "config.css-allowed-properties"
 upstream = "CSS.AllowedProperties restricts supported inline declarations"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 core = true
 
 [[ability]]
 id = "config.auto-paragraph"
 upstream = "AutoFormat.AutoParagraph is enabled by the default profile"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "config.remove-empty"
 upstream = "AutoFormat.RemoveEmpty is enabled by the default profile"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "config.allowed-frame-targets"
 upstream = "Attr.AllowedFrameTargets restricts built-in target validation"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 
 [[ability]]
 id = "config.enable-id"
 upstream = "Attr.EnableID is off except when enabled such as by test"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 
 [[ability]]
 id = "config.id-prefix"
 upstream = "Attr.IDPrefix prepends a configured prefix to approved IDs"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 
 [[ability]]
 id = "config.target-blank"
 upstream = "HTML.TargetBlank adds a target to external links"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 
 [[ability]]
 id = "config.nofollow"
 upstream = "HTML.Nofollow marks external links"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 
 [[ability]]
 id = "html.rich-text"
 upstream = "Preserve eligible headings, code, tables, links and images"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "html.filtering"
 upstream = "Discard disallowed markup and attributes"
+# Rust discards fallback text in prohibited active subtrees. Pending review of the security difference.
 status = "planned"
 core = true
 
 [[ability]]
 id = "html.css"
 upstream = "Validate inline CSS property values"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 core = true
 
 [[ability]]
 id = "html.uri"
 upstream = "Validate URI-valued attributes"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 core = true
 
 [[ability]]
 id = "html.balancing"
 upstream = "Repair malformed or unclosed markup"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]
 id = "html.entities"
 upstream = "Decode and serialize character references safely"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true

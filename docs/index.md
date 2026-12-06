@@ -1,9 +1,13 @@
 # laravel-rust-purifier
 
-Rust port of [`mews/purifier`](https://github.com/mewebstudio/Purifier): independent Rust port of mews/purifier: HTML sanitization for Laravel for Rust. Community package, not affiliated with Laravel.
+Rust port of [mews/purifier](https://github.com/mewebstudio/Purifier) for cleaning
+rich-text HTML. Use the Laravel for Rust adapter for application services and
+casts, or the standalone core when you do not need a framework.
 
-| If you want to… | Read |
-| --- | --- |
-| Install the package and use it for the first time | [Getting started](getting-started.md) |
-| Find the Rust equivalent of a PHP call | [Migrating from PHP](migrating-from-php.md) |
+- [Getting started](getting-started.md)
+- [Migrating from PHP](migrating-from-php.md)
+
+The output is for an HTML body. It is not safe to interpolate into scripts,
+style blocks, URL fields, or attribute values without the appropriate escaping.
+
 Community package, not affiliated with Laravel.

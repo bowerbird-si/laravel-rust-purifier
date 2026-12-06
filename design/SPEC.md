@@ -305,3 +305,9 @@ file belongs in the committed fixtures.
   API, with synthetic inputs. Wrote the behaviour spec, coverage inventory and conformance
   harness. Generated and reviewed 87 facts in the pinned FrankenPHP container on CI.
   No Rust implementation code was written.
+
+- **2026-12-06 — Session 2, Implementer.** Implemented the Rust core and adapter independently
+  from this specification, the threat model, public standards and the synthetic conformance
+  cases and frozen fixtures. Did not inspect, download or run either upstream PHP package's
+  source or tests. The native security decisions and their fixture differences are in
+  [decision 0001](decisions/0001-sanitizer-boundary.md).

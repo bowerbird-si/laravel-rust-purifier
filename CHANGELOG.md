@@ -9,3 +9,7 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 ### Added
 
 - The package scaffold.
+- Independent HTML fragment purification with named policies, CSS and URI validation,
+  a Laravel service provider, and input and output casts.
+- Rust tests against the 87 frozen PHP observations, with native expectations
+  for documented differences.
