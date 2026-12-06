@@ -81,6 +81,15 @@ See the [guide](docs/index.md).
 25 tests · 87 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
+<!-- kit:related -->
+## Related packages
+
+- [`laravel-rust-pdf`](https://github.com/bowerbird-si/laravel-rust-pdf): render sanitized rich HTML pages into PDF 1.7 documents.
+- [`laravel-rust-image`](https://github.com/bowerbird-si/laravel-rust-image) ([docs](https://oss.bowerbird.si/image/)): image resizing and encoding alongside HTML sanitization in CMS flows.
+- [`oxblade-filters`](https://github.com/bowerbird-si/oxblade-filters): pipe filters inside Blade echoes for view output formatting.
+- [`oxshelf`](https://github.com/bowerbird-si/oxshelf): self-hosted wiki built on laravel-rust-purifier, image and pdf.
+<!-- /kit:related -->
+
 ## Contributing
 
 Issues and pull requests are welcome, of any size: bug reports, failing test cases, docs fixes, new
