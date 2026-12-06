@@ -1,0 +1,1 @@
+<x-note data-level="warn" aria-label="Notice" onclick="alert(1)"><p>Nested</p></x-note><x-note data-level="invalid">Drop</x-note>

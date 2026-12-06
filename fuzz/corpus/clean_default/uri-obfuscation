@@ -1,0 +1,1 @@
+<a href="&#106;&#97;vascript:alert(1)">e1</a><a href=" &#x09;JaVaScRiPt:alert(1)">e2</a><a href="data:text/html,<script>alert(1)</script>">e3</a><a href="vbscript:msgbox(1)">e4</a>

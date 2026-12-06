@@ -1,0 +1,3 @@
+<table border="1"><thead><tr><th scope="col" colspan="2">H</th></tr></thead><tbody><tr><td><pre>
+line1
+line2</pre></td><td><video src="https://example.com/v.mp4" poster="https://example.com/p.jpg" controls muted preload="metadata"></video></td></tr></tbody></table>
