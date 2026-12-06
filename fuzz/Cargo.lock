@@ -192,6 +192,8 @@ dependencies = [
 name = "laravel-rust-purifier-fuzz"
 version = "0.0.0"
 dependencies = [
+ "encoding_rs",
+ "html5ever",
  "laravel-rust-purifier-core",
  "libfuzzer-sys",
  "serde_json",

@@ -11,6 +11,8 @@ cargo-fuzz = true
 members = ["."]
 
 [dependencies]
+encoding_rs = "0.8"
+html5ever = "0.40"
 libfuzzer-sys = "0.4"
 laravel-rust-purifier-core = { path = "../crates/core" }
 serde_json = { version = "1", features = ["preserve_order"] }
