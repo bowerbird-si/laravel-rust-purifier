@@ -30,7 +30,7 @@ count = 87
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-06
 
 [[ability]]
@@ -70,7 +70,7 @@ core = true
 id = "clean.hook"
 upstream = "Purifier::clean accepts a post-create config hook"
 status = "covered"
-tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures"]
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::api_fixtures", "crates/core/tests/policy.rs::hook_runs_before_bypassing_non_string_scalars"]
 
 [[ability]]
 id = "helper.clean"
@@ -186,8 +186,9 @@ tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 [[ability]]
 id = "profile.youtube"
 upstream = "settings.youtube permits selected hosted embeds"
-status = "covered"
-tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
+status = "diverged"
+reason = "The built-in embed profile matches an exact host and path boundary so a lookalike hostname cannot inherit permission."
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures", "crates/core/tests/policy.rs::iframe_policy_requires_an_anchored_pattern"]
 core = true
 
 [[ability]]
@@ -207,7 +208,7 @@ tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 id = "config.encoding"
 upstream = "purifier.encoding defaults to UTF-8"
 status = "covered"
-tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures", "crates/core/tests/policy.rs::legacy_encoding_preserves_quoted_font_family"]
 core = true
 
 [[ability]]
@@ -244,19 +245,22 @@ core = true
 [[ability]]
 id = "config.custom-definition"
 upstream = "settings.custom_definition adds definitions and controls their cache identity"
-status = "covered"
+status = "diverged"
+reason = "The id, rev and optional debug flag are validated and discarded. Definitions compile in memory with no serialized cache, and use the same typed subset as custom elements and attributes."
 tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
 id = "config.custom-elements"
 upstream = "settings.custom_elements extends supported element definitions"
-status = "covered"
+status = "diverged"
+reason = "Only lowercase ASCII names containing a hyphen, Block or Inline categories, Flow or Inline child models, and Common or no inherited attributes are supported. Inline declarations use the native attribute subset."
 tests = ["crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
 id = "config.custom-attributes"
 upstream = "settings.custom_attributes extends supported attribute definitions"
-status = "covered"
+status = "diverged"
+reason = "Native Text (including CDATA), Integer, Bool and Enum validators replace PHP validator classes. Extensions are limited to data-* and aria-*, eligible attributes on custom elements, and a typed anchor target enum."
 tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures", "crates/laravel-rust-purifier/tests/conformance.rs::profile_fixtures"]
 
 [[ability]]
@@ -303,8 +307,9 @@ core = true
 [[ability]]
 id = "config.allowed-schemes"
 upstream = "URI.AllowedSchemes restricts explicit URI schemes"
-# Explicit schemes are exact in Rust (including HTTP). Pending review of the security difference.
-status = "planned"
+status = "diverged"
+reason = "An HTTPS-only allowlist removes explicit HTTP links to prevent an unencrypted navigation. Relative and network-path references are not explicit schemes."
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::css_uri_fixtures"]
 core = true
 
 [[ability]]
@@ -368,8 +373,9 @@ core = true
 [[ability]]
 id = "html.filtering"
 upstream = "Discard disallowed markup and attributes"
-# Rust discards fallback text in prohibited active subtrees. Pending review of the security difference.
-status = "planned"
+status = "diverged"
+reason = "Drop the entire prohibited object or iframe subtree, including fallback text, so content from a blocked embed is not reintroduced into the surrounding fragment."
+tests = ["crates/laravel-rust-purifier/tests/conformance.rs::html_fixtures"]
 core = true
 
 [[ability]]

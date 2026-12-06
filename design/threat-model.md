@@ -78,5 +78,5 @@ This document describes the security boundaries, threats, and mitigations for `l
 ## 4. Residual risks and non-goals
 
 - HTML purification protects against script execution in an HTML body context only. Callers interpolating strings into JavaScript literals, CSS `<style>` blocks, unquoted HTML attributes, or URLs must use context-appropriate escaping instead.
-- If an application configures overly permissive rules (such as allowing `<script>`, `javascript:` URIs, `data:text/html`, or an unanchored `URI.SafeIframeRegexp`), the sanitizer obeys the explicit policy; safe defaults remain the caller's baseline.
+- The sanitizer refuses active-script elements (`<script>`, `<style>`, `<svg>`, `<math>`), unsafe URI schemes (`javascript:`, `vbscript:`, `data:`), and unanchored `URI.SafeIframeRegexp` patterns even if requested in configuration; however, overly permissive custom element/attribute allowlists or broad allowed iframe hosts still widen an application's attack surface, so safe defaults remain the caller's baseline.
 - `laravel-rust-purifier` does not replace Content-Security-Policy (CSP) headers; applications should deploy both as defense in depth.

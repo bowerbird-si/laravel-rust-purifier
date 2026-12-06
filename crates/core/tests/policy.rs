@@ -32,11 +32,63 @@ fn rejects_excessive_nesting() -> Test {
 #[test]
 fn rejects_oversized_attribute_lists() -> Test {
     let purifier = Purifier::new(Some(PurifierConfig::default()))?;
-    let attributes = (0..20_000).map(|i| format!(" data-note-{i}")).collect::<String>();
+    let attributes = (0..128).map(|i| format!(" data-note-{i}")).collect::<String>();
     assert_eq!(
-        purifier.clean(&format!("<p{attributes}>Oak</p>"), None),
+        purifier.clean(&format!("<p{attributes}>Oak</p>"), None)?,
+        "<p>Oak</p>"
+    );
+    assert_eq!(
+        purifier.clean(&format!("<p title='>'{attributes}>Oak</p>"), None),
         Err(PurifierError::ResourceLimit)
     );
+
+    // Each tag fits on its own, but the fragment has too many attributes.
+    let tag = format!("<p{attributes}>Oak</p>");
+    assert_eq!(
+        purifier.clean(&tag.repeat(65), None),
+        Err(PurifierError::ResourceLimit)
+    );
+    Ok(())
+}
+
+#[test]
+fn rejects_excessive_tree_nodes() -> Test {
+    let purifier = Purifier::new(Some(PurifierConfig::default()))?;
+    // Each opening tag and separated text run requires a node. The input
+    // itself fits both the markup and byte budgets and is not deeply nested.
+    assert!(purifier.clean(&"<br>Oak".repeat(4093), None).is_ok());
+    let input = "<br>Oak".repeat(4094);
+    for tail in ["<br>Elm", "<template>Pine</template>"] {
+        assert_eq!(
+            purifier.clean(&format!("{input}{tail}"), None),
+            Err(PurifierError::ResourceLimit)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn legacy_encoding_preserves_quoted_font_family() -> Test {
+    let input = r#"<p style="font-family: 'Oak &#165; Pine'">Note</p>"#;
+    let utf8 = Purifier::new(Some(PurifierConfig::default()))?;
+    let sanitized = utf8.clean(input, None)?;
+    assert_eq!(
+        sanitized,
+        r#"<p style="font-family:&quot;Oak ¥ Pine&quot;;">Note</p>"#
+    );
+
+    for encoding in [encoding_rs::SHIFT_JIS, encoding_rs::EUC_JP] {
+        let config = PurifierConfig::from_settings(Some(&json!({"encoding": encoding.name()})))?;
+        let purifier = Purifier::new(Some(config))?;
+        let bytes = purifier.clean_bytes(input.as_bytes(), None)?;
+        assert!(!bytes.contains(&b'\\'));
+        let decoded = encoding
+            .decode_without_bom_handling_and_without_replacement(&bytes)
+            .ok_or(PurifierError::UnsupportedEncoding)?;
+        assert_eq!(decoded, sanitized.replace('¥', "&#165;"));
+        assert_eq!(utf8.clean(&decoded, None)?, sanitized);
+        assert_eq!(purifier.clean_bytes(&bytes, None)?, bytes);
+    }
     Ok(())
 }
 
@@ -101,8 +153,13 @@ fn iframe_policy_requires_an_anchored_pattern() -> Test {
     let youtube = PolicySelector::Profile("youtube".into());
     let allowed = "<iframe src=\"https://www.youtube.com/embed/demo\"></iframe>";
     assert_eq!(sanitizer.clean(allowed, Some(&youtube))?, allowed);
-    let unapproved = "<iframe src=\"https://www.youtube.com/watch/demo\"></iframe>";
-    assert_eq!(sanitizer.clean(unapproved, Some(&youtube))?, "<iframe></iframe>");
+    for url in [
+        "https://www.youtube.com/watch/demo",
+        "https://www.youtube.com.evil.example/embed/abc",
+    ] {
+        let input = format!(r#"<iframe src="{url}"></iframe>"#);
+        assert_eq!(sanitizer.clean(&input, Some(&youtube))?, "<iframe></iframe>");
+    }
     Ok(())
 }
 
@@ -127,6 +184,35 @@ fn hook_finalization_and_errors() -> Test {
         "<p>Oak</p>"
     );
     assert_eq!(service.clean("Oak", None)?, "<p>Oak</p>");
+    Ok(())
+}
+
+#[test]
+fn hook_runs_before_bypassing_non_string_scalars() -> Test {
+    let config = PurifierConfig::from_settings(Some(&json!({"ignoreNonStrings": true})))?;
+    let service = Purifier::new(Some(config))?;
+    let explicit = Some(&PolicySelector::Default);
+    for input in [json!(42), json!(false), Value::Null] {
+        let mut calls = 0;
+        assert_eq!(
+            service.clean_with_hook(&input, explicit, |_| {
+                calls += 1;
+                Ok(())
+            })?,
+            input
+        );
+        assert_eq!(calls, 1);
+        assert_eq!(
+            service.clean_with_hook(&input, explicit, |_| Err(PurifierError::HookRejected)),
+            Err(PurifierError::HookRejected)
+        );
+    }
+    for input in [json!([42]), json!({"value": 42})] {
+        assert_eq!(
+            service.clean_with_hook(&input, explicit, |_| Err(PurifierError::HookRejected))?,
+            input
+        );
+    }
     Ok(())
 }
 

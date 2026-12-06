@@ -19,7 +19,8 @@ mod uri;
 pub use config::{DirectiveMap, Policy, PolicyEditor, PolicySelector, PurifierConfig};
 use encoding_rs::{Encoding, UTF_8};
 use serde_json::Value;
-use std::fmt;
+use std::borrow::Cow;
+use std::fmt::{self, Write};
 
 /// A purification or trusted configuration error, rather than a PHP engine exception.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -116,6 +117,8 @@ impl Purifier {
 
     /// Clean and re-encode bytes using PHP's application-level `encoding` setting.
     /// Invalid UTF-8 sequences are dropped. Other decoding errors are rejected.
+    /// Legacy output uses HTML character references where necessary to preserve
+    /// the sanitized text and attribute values. Lossy output is rejected.
     pub fn clean_bytes(
         &self,
         input: &[u8],
@@ -124,19 +127,39 @@ impl Purifier {
         if input.len() > MAX_BYTES {
             return Err(PurifierError::ResourceLimit);
         }
-        if self.encoding == UTF_8 {
-            return Ok(self.clean(&decode_utf8(input), select)?.into_bytes());
-        }
-        let decoded = self
-            .encoding
-            .decode_without_bom_handling_and_without_replacement(input)
-            .ok_or(PurifierError::UnsupportedEncoding)?;
+        let decoded = if self.encoding == UTF_8 {
+            Cow::Owned(decode_utf8(input))
+        } else {
+            self.encoding
+                .decode_without_bom_handling_and_without_replacement(input)
+                .ok_or(PurifierError::UnsupportedEncoding)?
+        };
         let cleaned = self.clean(&decoded, select)?;
-        let (encoded, _, failed) = self.encoding.encode(&cleaned);
-        if failed {
-            return Err(PurifierError::UnrepresentableOutput);
+        if let Some(encoded) = encode_exact(self.encoding, &cleaned) {
+            return Ok(encoded.into_owned());
         }
-        Ok(encoded.into_owned())
+
+        // Serialized element and attribute names are ASCII. All other non-ASCII
+        // characters are in text or quoted attribute values, where HTML resolves
+        // references before the value is consumed (including by the CSS parser).
+        let mut escaped = String::with_capacity(cleaned.len());
+        for ch in cleaned.chars() {
+            if ch.is_ascii() || encode_exact(self.encoding, ch.encode_utf8(&mut [0; 4])).is_some() {
+                escaped.push(ch);
+            } else {
+                // HTML remaps some C1 controls in numeric references.
+                if matches!(ch, '\u{80}'..='\u{9f}') {
+                    return Err(PurifierError::UnrepresentableOutput);
+                }
+                write!(escaped, "&#{};", u32::from(ch)).map_err(|_| PurifierError::UnrepresentableOutput)?;
+            }
+            if escaped.len() > MAX_BYTES {
+                return Err(PurifierError::ResourceLimit);
+            }
+        }
+        encode_exact(self.encoding, &escaped)
+            .map(Cow::into_owned)
+            .ok_or(PurifierError::UnrepresentableOutput)
     }
 
     /// Clean a PHP-style nested collection, preserving object keys and their order.
@@ -153,7 +176,8 @@ impl Purifier {
     }
 
     /// Run PHP's trusted per-call policy hook only for a scalar with an explicit selector.
-    /// The hook cannot change the service or run on collection leaves.
+    /// The hook also runs before bypassing a non-string scalar with `ignoreNonStrings`.
+    /// It cannot change the service or run on collection leaves.
     pub fn clean_with_hook(
         &self,
         input: &Value,
@@ -163,7 +187,7 @@ impl Purifier {
         let Some(select) = select else {
             return self.clean_value(input, None);
         };
-        if input.is_array() || input.is_object() || (self.config.ignore_non_strings && !input.is_string()) {
+        if input.is_array() || input.is_object() {
             return self.clean_value(input, Some(select));
         }
         let mut editor = PolicyEditor::new(self.directives(Some(select)).clone(), self.config.finalize);
@@ -247,6 +271,15 @@ fn clean_value(
             Ok(Value::String(cleaned))
         }
     }
+}
+
+fn encode_exact<'a>(encoding: &'static Encoding, expected: &'a str) -> Option<Cow<'a, [u8]>> {
+    let (encoded, _, failed) = encoding.encode(expected);
+    if failed {
+        return None;
+    }
+    let decoded = encoding.decode_without_bom_handling_and_without_replacement(&encoded)?;
+    (decoded == expected).then_some(encoded)
 }
 
 fn decode_utf8(mut bytes: &[u8]) -> String {

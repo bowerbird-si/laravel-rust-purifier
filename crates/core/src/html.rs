@@ -4,6 +4,8 @@ use html5ever::ns;
 use std::collections::BTreeSet;
 
 const MAX_MARKUP: usize = 8192;
+pub(crate) const MAX_TAG_ATTRS: usize = 128;
+const MAX_TOTAL_ATTRS: usize = 8192;
 const MAX_PASSES: usize = 4;
 const VOID: &[&str] = &["area", "br", "col", "hr", "img", "source", "track", "wbr"];
 const BLOCK: &[&str] = &[
@@ -150,7 +152,7 @@ fn sanitize(policy: &Policy, input: &str) -> Result<String, PurifierError> {
     if input.len() > MAX_BYTES || !within_token_budget(input) {
         return Err(PurifierError::ResourceLimit);
     }
-    let source = tree::parse(input);
+    let source = tree::parse(input)?;
     let mut output = vec![Node::Element(Element {
         tag: String::new(),
         attrs: Vec::new(),
@@ -236,25 +238,76 @@ fn sanitize(policy: &Policy, input: &str) -> Result<String, PurifierError> {
     serialize(&output, policy.bare_void)
 }
 
-// Bound the work before handing the input to the parser. In particular,
-// html5ever checks duplicate attribute names while tokenizing, before the
-// tree sink sees the start tag. Every additional attribute requires a
-// whitespace run, slash, or assignment separator. Counting those across
-// the whole fragment deliberately overestimates the amount of markup.
+// Check every potential tag opener, even inside comments, quoted values, or
+// raw text. Those contexts can make a candidate spurious, but they cannot hide
+// a real opener. The shared scan budget bounds work on overlapping candidates.
 fn within_token_budget(input: &str) -> bool {
-    let (mut angles, mut separators, mut previous_space) = (0, 0, false);
-    for byte in input.bytes() {
-        let space = html_space(char::from(byte));
-        if byte == b'<' {
-            angles += 1;
-        }
-        if (space && !previous_space) || matches!(byte, b'/' | b'=') {
-            separators += 1;
-        }
-        if angles > MAX_MARKUP || separators > MAX_MARKUP * 2 {
+    let (mut angles, mut attrs_left, mut scan_left) = (0, MAX_TOTAL_ATTRS, 4 * MAX_BYTES);
+    let bytes = input.as_bytes();
+    for (offset, _) in bytes.iter().enumerate().filter(|&(_, byte)| *byte == b'<') {
+        angles += 1;
+        if angles > MAX_MARKUP {
             return false;
         }
-        previous_space = space;
+        let tail = &bytes[offset + 1..];
+        let tail = tail.strip_prefix(b"/").unwrap_or(tail);
+        if tail.first().is_some_and(u8::is_ascii_alphabetic)
+            && !within_tag_budget(tail, &mut attrs_left, &mut scan_left)
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn within_tag_budget(tag: &[u8], attrs_left: &mut usize, scan_left: &mut usize) -> bool {
+    enum State {
+        TagName,
+        BeforeAttr,
+        AttrName,
+        AfterAttr,
+        BeforeValue,
+        Quoted(u8),
+        Unquoted,
+    }
+
+    use State::*;
+    let mut state = TagName;
+    let mut attr_count = 0;
+    for &byte in tag {
+        if *scan_left == 0 {
+            return false;
+        }
+        *scan_left -= 1;
+        if byte == b'>' && !matches!(state, Quoted(_)) {
+            return true;
+        }
+
+        // Track the attribute delimiters as the tokenizer does. In particular,
+        // a slash in an unquoted value is not a delimiter, and an attribute can
+        // start immediately after a quoted value (even without whitespace).
+        let space = html_space(char::from(byte));
+        state = match state {
+            TagName if space || byte == b'/' => BeforeAttr,
+            BeforeAttr | AfterAttr if space => state,
+            BeforeAttr | AfterAttr | AttrName if byte == b'/' => BeforeAttr,
+            AfterAttr | AttrName if byte == b'=' => BeforeValue,
+            BeforeAttr | AfterAttr => {
+                attr_count += 1;
+                if attr_count > MAX_TAG_ATTRS || *attrs_left == 0 {
+                    return false;
+                }
+                *attrs_left -= 1;
+                AttrName
+            }
+            AttrName if space => AfterAttr,
+            BeforeValue if space => BeforeValue,
+            BeforeValue if matches!(byte, b'\'' | b'"') => Quoted(byte),
+            BeforeValue => Unquoted,
+            Quoted(quote) if byte == quote => BeforeAttr,
+            Unquoted if space => BeforeAttr,
+            _ => state,
+        };
     }
     true
 }
