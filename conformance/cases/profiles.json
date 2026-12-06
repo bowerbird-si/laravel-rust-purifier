@@ -1,0 +1,169 @@
+{
+  "cases": [
+    {
+      "id": "profile-default-allowlist",
+      "ability": "profile.default",
+      "op": "clean",
+      "input": "<h2>Title</h2><div class=\"note\"><p style=\"text-align:right\">Text</p></div>",
+      "policy": "default"
+    },
+    {
+      "id": "profile-test-id",
+      "ability": "profile.test",
+      "op": "clean",
+      "input": "<div id=\"draft\" class=\"note\">Note</div>",
+      "policy": "test"
+    },
+    {
+      "id": "profile-default-no-id",
+      "ability": "profile.default",
+      "op": "clean",
+      "input": "<div id=\"draft\">Note</div>"
+    },
+    {
+      "id": "profile-custom-wiki",
+      "ability": "profile.custom",
+      "op": "clean",
+      "input": "<h2>Title</h2><p class=\"note\">Type <code>mkdir notes</code>.</p>",
+      "policy": "wiki",
+      "app_config": {
+        "settings.wiki": {
+          "HTML.Allowed": "h2,p[class],code"
+        }
+      }
+    },
+    {
+      "id": "profile-unknown",
+      "ability": "profile.unknown",
+      "op": "clean",
+      "input": "<h2>Title</h2>Loose text",
+      "policy": "synthetic-missing"
+    },
+    {
+      "id": "profile-empty-map",
+      "ability": "clean.overrides",
+      "op": "clean",
+      "input": "<h2>Title</h2>Loose text",
+      "policy": {}
+    },
+    {
+      "id": "profile-nonempty-map",
+      "ability": "clean.overrides",
+      "op": "clean",
+      "input": "<h2>Title</h2>Loose text",
+      "policy": {
+        "Attr.EnableID": true
+      }
+    },
+    {
+      "id": "app-default-profile-replaced",
+      "ability": "config.settings",
+      "op": "clean",
+      "input": "<h2>Title</h2><b>Text</b>",
+      "app_config": {
+        "settings.default": {
+          "HTML.Allowed": "h2"
+        }
+      }
+    },
+    {
+      "id": "per-call-policy-isolated",
+      "ability": "clean.overrides",
+      "op": "sequence",
+      "steps": [
+        {
+          "policy": {
+            "HTML.Allowed": "h2"
+          },
+          "input": "<h2>Title</h2>"
+        },
+        {
+          "input": "<h2>Title</h2>"
+        },
+        {
+          "policy": "test",
+          "input": "<p id=\"entry\">First</p>"
+        },
+        {
+          "input": "<p id=\"entry\">Second</p>"
+        }
+      ]
+    },
+    {
+      "id": "custom-definition-public-html5",
+      "ability": "config.custom-definition",
+      "op": "clean",
+      "input": "<article class=\"entry\"><h2>Title</h2><section>Note <mark>marked</mark>.</section></article>",
+      "policy": {
+        "HTML.Allowed": "article[class],h2,section,mark"
+      }
+    },
+    {
+      "id": "custom-definition-app-element",
+      "ability": "config.custom-definition",
+      "op": "clean",
+      "input": "<wiki-note priority=\"low\">Draft</wiki-note>",
+      "app_config": {
+        "settings.custom_definition": {
+          "id": "synthetic-wiki",
+          "rev": 1,
+          "debug": true,
+          "elements": [
+            [
+              "wiki-note",
+              "Block",
+              "Flow",
+              "Common",
+              {
+                "priority": "Enum#low,high"
+              }
+            ]
+          ]
+        }
+      },
+      "policy": {
+        "HTML.Allowed": "wiki-note[priority]"
+      }
+    },
+    {
+      "id": "custom-elements-app-element",
+      "ability": "config.custom-elements",
+      "op": "clean",
+      "input": "<wiki-chip tone=\"quiet\">New</wiki-chip>",
+      "app_config": {
+        "settings.custom_elements": [
+          [
+            "wiki-chip",
+            "Inline",
+            "Inline",
+            "Common",
+            {
+              "tone": "Enum#quiet,loud"
+            }
+          ]
+        ]
+      },
+      "policy": {
+        "HTML.Allowed": "wiki-chip[tone]"
+      }
+    },
+    {
+      "id": "custom-attributes-enum",
+      "ability": "config.custom-attributes",
+      "op": "clean",
+      "input": "<p data-status=\"draft\">A</p><p data-status=\"other\">B</p>",
+      "app_config": {
+        "settings.custom_attributes": [
+          [
+            "p",
+            "data-status",
+            "Enum#draft,final"
+          ]
+        ]
+      },
+      "policy": {
+        "HTML.Allowed": "p[data-status]"
+      }
+    }
+  ]
+}

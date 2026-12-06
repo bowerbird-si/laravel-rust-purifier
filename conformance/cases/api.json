@@ -1,0 +1,237 @@
+{
+  "cases": [
+    {
+      "id": "scalar-default",
+      "ability": "clean.string",
+      "op": "clean",
+      "input": "<b>Field note</b>"
+    },
+    {
+      "id": "scalar-empty",
+      "ability": "clean.string",
+      "op": "clean",
+      "input": ""
+    },
+    {
+      "id": "scalar-zero",
+      "ability": "clean.string",
+      "op": "clean",
+      "input": "0"
+    },
+    {
+      "id": "array-empty",
+      "ability": "clean.array",
+      "op": "clean",
+      "input": []
+    },
+    {
+      "id": "array-nested-keys",
+      "ability": "clean.array",
+      "op": "clean",
+      "input": {
+        "draft": "<b>Oak</b>",
+        "tags": [
+          "<i>Pine</i>",
+          {
+            "first": "<p>Elm</p>"
+          }
+        ],
+        "4": "<p>Birch</p>"
+      }
+    },
+    {
+      "id": "array-per-call-policy",
+      "ability": "clean.array",
+      "op": "clean",
+      "input": [
+        "<b>Oak</b>",
+        [
+          "<i>Pine</i>"
+        ]
+      ],
+      "policy": {
+        "HTML.Allowed": "b"
+      }
+    },
+    {
+      "id": "convert-non-strings",
+      "ability": "config.ignore-non-strings",
+      "op": "clean",
+      "input": [
+        23,
+        false,
+        null,
+        "<b>Oak</b>"
+      ]
+    },
+    {
+      "id": "keep-non-strings",
+      "ability": "config.ignore-non-strings",
+      "op": "clean",
+      "input": [
+        23,
+        false,
+        null,
+        "<b>Oak</b>"
+      ],
+      "app_config": {
+        "ignoreNonStrings": true
+      }
+    },
+    {
+      "id": "helper-wiki-policy",
+      "ability": "helper.clean",
+      "op": "helper",
+      "input": "<h2>Draft</h2>",
+      "policy": {
+        "HTML.Allowed": "h2"
+      }
+    },
+    {
+      "id": "facade-default-policy",
+      "ability": "facade.clean",
+      "op": "facade",
+      "input": "<i>Published</i>"
+    },
+    {
+      "id": "construct-missing-config",
+      "ability": "service.construct",
+      "op": "missing_config"
+    },
+    {
+      "id": "underlying-instance",
+      "ability": "service.instance",
+      "op": "instance",
+      "input": "<b>Folder</b>"
+    },
+    {
+      "id": "provider-default",
+      "ability": "provider.register",
+      "op": "provider"
+    },
+    {
+      "id": "provider-configured-cache-mode",
+      "ability": "config.cache-file-mode",
+      "op": "provider",
+      "app_config": {
+        "cacheFileMode": 448
+      }
+    },
+    {
+      "id": "hook-with-policy",
+      "ability": "clean.hook",
+      "op": "hook",
+      "input": "<b>Oak</b>",
+      "policy": {
+        "HTML.Allowed": "b"
+      },
+      "hook_settings": {}
+    },
+    {
+      "id": "hook-without-policy",
+      "ability": "clean.hook",
+      "op": "hook",
+      "input": "<b>Oak</b>",
+      "hook_settings": {
+        "HTML.Allowed": "i"
+      }
+    },
+    {
+      "id": "hook-with-array",
+      "ability": "clean.hook",
+      "op": "hook",
+      "input": [
+        "<b>Oak</b>"
+      ],
+      "policy": {
+        "HTML.Allowed": "i"
+      },
+      "hook_settings": {
+        "HTML.Allowed": "b"
+      }
+    },
+    {
+      "id": "finalize-off-clean",
+      "ability": "config.finalize",
+      "op": "hook",
+      "input": "<b>Oak</b>",
+      "policy": {
+        "HTML.Allowed": "i"
+      },
+      "app_config": {
+        "finalize": false
+      },
+      "hook_settings": {
+        "HTML.Allowed": "b"
+      }
+    },
+    {
+      "id": "cast-both-get",
+      "ability": "cast.both.get",
+      "op": "cast",
+      "cast": "both",
+      "direction": "get",
+      "input": "<h2>Draft</h2><u>note</u>",
+      "policy": {
+        "HTML.Allowed": "h2"
+      }
+    },
+    {
+      "id": "cast-both-set",
+      "ability": "cast.both.set",
+      "op": "cast",
+      "cast": "both",
+      "direction": "set",
+      "input": "<h2>Draft</h2><u>note</u>",
+      "policy": {
+        "HTML.Allowed": "h2"
+      }
+    },
+    {
+      "id": "cast-input-get",
+      "ability": "cast.input.get",
+      "op": "cast",
+      "cast": "input",
+      "direction": "get",
+      "input": "<h2>Draft</h2><u>note</u>",
+      "policy": {
+        "HTML.Allowed": "h2"
+      },
+      "compare_input": true
+    },
+    {
+      "id": "cast-input-set",
+      "ability": "cast.input.set",
+      "op": "cast",
+      "cast": "input",
+      "direction": "set",
+      "input": "<h2>Draft</h2><u>note</u>",
+      "policy": {
+        "HTML.Allowed": "h2"
+      }
+    },
+    {
+      "id": "cast-output-get",
+      "ability": "cast.output.get",
+      "op": "cast",
+      "cast": "output",
+      "direction": "get",
+      "input": "<h2>Draft</h2><u>note</u>",
+      "policy": {
+        "HTML.Allowed": "h2"
+      }
+    },
+    {
+      "id": "cast-output-set",
+      "ability": "cast.output.set",
+      "op": "cast",
+      "cast": "output",
+      "direction": "set",
+      "input": "<h2>Draft</h2><u>note</u>",
+      "policy": {
+        "HTML.Allowed": "h2"
+      },
+      "compare_input": true
+    }
+  ]
+}

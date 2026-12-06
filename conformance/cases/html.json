@@ -1,0 +1,254 @@
+{
+  "cases": [
+    {
+      "id": "wiki-heading-code-table",
+      "ability": "html.rich-text",
+      "op": "clean",
+      "input": "<h1>Plans</h1><p class=\"note\">Type <code>map</code>.</p><pre>  oak\n  elm</pre><table><caption>Trees</caption><thead><tr><th scope=\"col\">Name</th></tr></thead><tbody><tr><td>Oak</td></tr></tbody></table>",
+      "policy": {
+        "HTML.Allowed": "h1,h2,h3,p[class|style|id],code,pre,table,caption,thead,tbody,tfoot,tr,th[colspan|scope],td[colspan|rowspan],a[href|title|target],img[src|alt|width|height],br,ul,li,blockquote,strong,em"
+      }
+    },
+    {
+      "id": "wiki-image-link-list",
+      "ability": "html.rich-text",
+      "op": "clean",
+      "input": "<ul><li><a href=\"/wiki/tree\" title=\"Notes\">Tree</a></li></ul><img src=\"/static/oak.png\" alt=\"Oak\" width=\"120\" height=\"80\">",
+      "policy": {
+        "HTML.Allowed": "h1,h2,h3,p[class|style|id],code,pre,table,caption,thead,tbody,tfoot,tr,th[colspan|scope],td[colspan|rowspan],a[href|title|target],img[src|alt|width|height],br,ul,li,blockquote,strong,em"
+      }
+    },
+    {
+      "id": "doctype-strict-voids",
+      "ability": "config.html-doctype",
+      "op": "clean",
+      "input": "<p>One<br>Two</p><img src=\"/a.png\" alt=\"A\">",
+      "policy": {
+        "HTML.Doctype": "HTML 4.01 Strict",
+        "HTML.Allowed": "p,br,img[src|alt]"
+      }
+    },
+    {
+      "id": "doctype-xhtml-voids",
+      "ability": "config.html-doctype",
+      "op": "clean",
+      "input": "<p>One<br>Two</p><img src=\"/a.png\" alt=\"A\">",
+      "policy": {
+        "HTML.Doctype": "XHTML 1.0 Strict",
+        "HTML.Allowed": "p,br,img[src|alt]"
+      }
+    },
+    {
+      "id": "html-allowed-inline-attribute",
+      "ability": "config.html-allowed",
+      "op": "clean",
+      "input": "<p class=\"entry\" id=\"a\"><a href=\"/a\" title=\"A\">Entry</a></p>",
+      "policy": {
+        "HTML.Allowed": "p[class],a[href]"
+      }
+    },
+    {
+      "id": "html-allowed-elements",
+      "ability": "config.html-allowed-elements",
+      "op": "clean",
+      "input": "<p>A<b>B</b><em>C</em></p>",
+      "policy": {
+        "HTML.AllowedElements": [
+          "p",
+          "em"
+        ]
+      }
+    },
+    {
+      "id": "html-allowed-attributes",
+      "ability": "config.html-allowed-attributes",
+      "op": "clean",
+      "input": "<p class=\"entry\" title=\"P\"><a href=\"/a\" title=\"A\">Entry</a></p>",
+      "policy": {
+        "HTML.AllowedAttributes": [
+          "*.class",
+          "a.href"
+        ],
+        "HTML.AllowedElements": [
+          "p",
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "html-separate-allowlists-win",
+      "ability": "config.html-allowed-elements",
+      "op": "clean",
+      "input": "<p class=\"entry\"><b>B</b><em title=\"T\">C</em></p>",
+      "policy": {
+        "HTML.Allowed": "p[class],b",
+        "HTML.AllowedElements": [
+          "p",
+          "em"
+        ],
+        "HTML.AllowedAttributes": [
+          "em.title"
+        ]
+      }
+    },
+    {
+      "id": "drop-active-tags-and-attrs",
+      "ability": "html.filtering",
+      "op": "clean",
+      "input": "<p onclick=\"sample\">Before<script>script marker</script><style>body { color: red }</style><object>fallback marker</object><iframe src=\"/frame\">frame marker</iframe><a href=\"/doc\" onfocus=\"sample\">After</a></p>"
+    },
+    {
+      "id": "unwrap-unsupported-container",
+      "ability": "html.filtering",
+      "op": "clean",
+      "input": "<x-note>First <strong>bold</strong></x-note><!-- hidden --><p>Second</p>"
+    },
+    {
+      "id": "image-source-required",
+      "ability": "html.filtering",
+      "op": "clean",
+      "input": "<p>Before <img alt=\"Oak\"> after.</p>"
+    },
+    {
+      "id": "malformed-unclosed-formatting",
+      "ability": "html.balancing",
+      "op": "clean",
+      "input": "<p>One <b>two <i>three"
+    },
+    {
+      "id": "malformed-mismatched-formatting",
+      "ability": "html.balancing",
+      "op": "clean",
+      "input": "<p><b>Oak<i>Pine</b>Elm</i><p>Birch</p>"
+    },
+    {
+      "id": "malformed-table-cells",
+      "ability": "html.balancing",
+      "op": "clean",
+      "input": "<table><tr><td>Oak<td>Pine<tr><td>Elm</table>",
+      "policy": {
+        "HTML.Allowed": "h1,h2,h3,p[class|style|id],code,pre,table,caption,thead,tbody,tfoot,tr,th[colspan|scope],td[colspan|rowspan],a[href|title|target],img[src|alt|width|height],br,ul,li,blockquote,strong,em"
+      }
+    },
+    {
+      "id": "malformed-list-items",
+      "ability": "html.balancing",
+      "op": "clean",
+      "input": "<ul><li>Oak<li>Pine<ul><li>Elm</ul></ul>"
+    },
+    {
+      "id": "empty-and-whitespace-nodes",
+      "ability": "config.remove-empty",
+      "op": "clean",
+      "input": "<p></p><p>  </p><p><strong></strong>Oak</p>"
+    },
+    {
+      "id": "keep-empty-nodes",
+      "ability": "config.remove-empty",
+      "op": "clean",
+      "input": "<p></p><p>  </p><p><strong></strong>Oak</p>",
+      "policy": {
+        "HTML.Allowed": "p,strong",
+        "AutoFormat.RemoveEmpty": false
+      }
+    },
+    {
+      "id": "empty-nonbreaking-space",
+      "ability": "config.remove-empty",
+      "op": "clean",
+      "input": "<p>&nbsp;</p><p>Oak</p>"
+    },
+    {
+      "id": "paragraph-newlines",
+      "ability": "config.auto-paragraph",
+      "op": "clean",
+      "input": "Oak\nPine\n\nElm\n\n<b>Birch</b>"
+    },
+    {
+      "id": "paragraph-disabled",
+      "ability": "config.auto-paragraph",
+      "op": "clean",
+      "input": "Oak\n\nPine",
+      "policy": {
+        "HTML.Allowed": "p,b",
+        "AutoFormat.AutoParagraph": false
+      }
+    },
+    {
+      "id": "paragraph-mixed-blocks",
+      "ability": "config.auto-paragraph",
+      "op": "clean",
+      "input": "Oak\n\nPine<div>Elm</div>Birch"
+    },
+    {
+      "id": "entities-text-and-attribute",
+      "ability": "html.entities",
+      "op": "clean",
+      "input": "<p>&lt;oak&gt; &amp; &quot; &#39; &copy; &#233; &#x1F333; &unknown;</p><a href='/wiki?x=1&amp;y=2' title='&quot;Notes&quot; &amp; maps'>Maps</a>"
+    },
+    {
+      "id": "utf8-and-line-endings",
+      "ability": "config.encoding",
+      "op": "clean",
+      "input": "<p>café · Ελληνικά · 日本語 · 🌳\r\nnext\rlast</p>"
+    },
+    {
+      "id": "invalid-utf8-input",
+      "ability": "config.encoding",
+      "op": "clean_bytes",
+      "hex": "3c703e41ff42c3433c2f703e"
+    },
+    {
+      "id": "windows-1252-round-trip",
+      "ability": "config.encoding",
+      "op": "clean_bytes",
+      "hex": "3c703e636166e920803c2f703e",
+      "app_config": {
+        "encoding": "Windows-1252"
+      }
+    },
+    {
+      "id": "class-style-id-separate",
+      "ability": "html.filtering",
+      "op": "clean",
+      "input": "<p class=\"note wide\" id=\"oak\" style=\"color:red\" title=\"Tree\">A</p>",
+      "policy": {
+        "HTML.Allowed": "p[class|id|style]",
+        "CSS.AllowedProperties": [
+          "color"
+        ],
+        "Attr.EnableID": true
+      }
+    },
+    {
+      "id": "id-prefix-and-duplicates",
+      "ability": "config.id-prefix",
+      "op": "clean",
+      "input": "<p id=\"oak\">A</p><p id=\"oak\">B</p><p id=\"elm\">C</p>",
+      "policy": {
+        "HTML.Allowed": "p[id]",
+        "Attr.EnableID": true,
+        "Attr.IDPrefix": "wiki-"
+      }
+    },
+    {
+      "id": "id-disabled-by-default",
+      "ability": "config.enable-id",
+      "op": "clean",
+      "input": "<p id=\"oak\">A</p>",
+      "policy": {
+        "HTML.Allowed": "p[id]"
+      }
+    },
+    {
+      "id": "id-invalid-value",
+      "ability": "config.enable-id",
+      "op": "clean",
+      "input": "<p id=\"two words\">A</p>",
+      "policy": {
+        "HTML.Allowed": "p[id]",
+        "Attr.EnableID": true
+      }
+    }
+  ]
+}

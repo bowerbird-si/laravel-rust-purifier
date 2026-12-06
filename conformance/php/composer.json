@@ -4,10 +4,15 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": "^8.4",
-        "mews/purifier": "3.4.4"
+        "ezyang/htmlpurifier": "4.19.1",
+        "laravel/framework": "13.45.0",
+        "mews/purifier": "3.4.4",
+        "php": "^8.4"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.4.0"
+        }
     }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-purifier"
-description = "Independent Rust port of mews/purifier: HTML sanitization for Laravel for Rust. Community package, not affiliated with Laravel."
+description = "Rust port of mews/purifier: HTML sanitization for Laravel for Rust. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-purifier"
 readme = "README.md"
 keywords = ["laravel", "purifier", "mews"]

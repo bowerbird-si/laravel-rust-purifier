@@ -1,0 +1,182 @@
+{
+  "cases": [
+    {
+      "id": "css-gated-by-style-attr",
+      "ability": "config.css-allowed-properties",
+      "op": "clean",
+      "input": "<p style=\"color:red\">A</p><b style=\"color:red\">B</b>"
+    },
+    {
+      "id": "css-property-filter",
+      "ability": "config.css-allowed-properties",
+      "op": "clean",
+      "input": "<p style=\"COLOR: red; text-align: center; position:absolute; word-break:break-all; font-weight: bold\">A</p>",
+      "policy": {
+        "HTML.Allowed": "p[style]",
+        "CSS.AllowedProperties": [
+          "color",
+          "font-weight"
+        ]
+      }
+    },
+    {
+      "id": "css-invalid-value-and-unsupported-property",
+      "ability": "html.css",
+      "op": "clean",
+      "input": "<span style=\"color: invalid-color; font-size:12px; text-decoration:underline; unsupported:yes\">Text</span>"
+    },
+    {
+      "id": "css-no-declarations-left",
+      "ability": "html.css",
+      "op": "clean",
+      "input": "<p style=\"position:absolute\">Text</p>"
+    },
+    {
+      "id": "uri-default-absolute-and-relative",
+      "ability": "html.uri",
+      "op": "clean",
+      "input": "<p><a href=\"https://example.test/guide\">Web</a> <a href=\"/guide?x=1&amp;y=2\">Local</a> <a href=\"#notes\">Notes</a> <a href=\"//example.test/guide\">Network path</a></p>"
+    },
+    {
+      "id": "uri-scheme-restriction",
+      "ability": "config.allowed-schemes",
+      "op": "clean",
+      "input": "<p><a href=\"http://example.test/a\">HTTP</a> <a href=\"https://example.test/b\">HTTPS</a> <a href=\"ftp://example.test/c\">FTP</a> <a href=\"/d\">Relative</a></p>",
+      "policy": {
+        "HTML.Allowed": "p,a[href]",
+        "URI.AllowedSchemes": {
+          "https": true
+        }
+      }
+    },
+    {
+      "id": "uri-disallowed-schemes",
+      "ability": "html.uri",
+      "op": "clean",
+      "input": "<p><a href=\"data:text/plain,example\">Data</a> <a href=\"example:note\">Unknown</a> <a href=\"file:///notes.txt\">File</a></p>"
+    },
+    {
+      "id": "uri-default-ftp",
+      "ability": "config.allowed-schemes",
+      "op": "clean",
+      "input": "<p><a href=\"ftp://example.test/guide\">FTP</a></p>"
+    },
+    {
+      "id": "iframe-default-drops",
+      "ability": "config.safe-iframe",
+      "op": "clean",
+      "input": "<iframe src=\"https://www.youtube.com/embed/sample\"></iframe>"
+    },
+    {
+      "id": "iframe-youtube-accepts",
+      "ability": "profile.youtube",
+      "op": "clean",
+      "input": "<iframe src=\"https://www.youtube.com/embed/sample\" width=\"320\" height=\"180\" allowfullscreen></iframe>",
+      "policy": "youtube"
+    },
+    {
+      "id": "iframe-youtube-vimeo-relative",
+      "ability": "profile.youtube",
+      "op": "clean",
+      "input": "<iframe src=\"//player.vimeo.com/video/123\" title=\"Studio\"></iframe>",
+      "policy": "youtube"
+    },
+    {
+      "id": "iframe-youtube-rejects-other-pages",
+      "ability": "profile.youtube",
+      "op": "clean",
+      "input": "<iframe src=\"https://www.youtube.com/watch?v=sample\"></iframe><iframe src=\"https://video.example.test/embed/sample\"></iframe>",
+      "policy": "youtube"
+    },
+    {
+      "id": "iframe-youtube-requires-www",
+      "ability": "profile.youtube",
+      "op": "clean",
+      "input": "<iframe src=\"https://youtube.com/embed/sample\"></iframe>",
+      "policy": "youtube"
+    },
+    {
+      "id": "iframe-custom-allows-only-matching-prefix",
+      "ability": "config.iframe-regexp",
+      "op": "clean",
+      "input": "<iframe src=\"https://video.example.test/embed/demo\" title=\"Preview\"></iframe><iframe src=\"https://video.example.test/watch/demo\"></iframe>",
+      "policy": {
+        "HTML.SafeIframe": true,
+        "URI.SafeIframeRegexp": "%^https://video\\.example\\.test/embed/%"
+      }
+    },
+    {
+      "id": "iframe-regexp-alone-does-not-enable-iframe",
+      "ability": "config.safe-iframe",
+      "op": "clean",
+      "input": "<iframe src=\"https://video.example.test/embed/demo\"></iframe>",
+      "policy": {
+        "URI.SafeIframeRegexp": "%^https://video\\.example\\.test/embed/%"
+      }
+    },
+    {
+      "id": "iframe-enabled-without-allowlist",
+      "ability": "config.iframe-regexp",
+      "op": "clean",
+      "input": "<iframe src=\"https://video.example.test/embed/demo\"></iframe>",
+      "policy": {
+        "HTML.SafeIframe": true
+      }
+    },
+    {
+      "id": "iframe-not-in-html-allowlist",
+      "ability": "config.html-allowed",
+      "op": "clean",
+      "input": "<p>Note</p><iframe src=\"https://video.example.test/embed/demo\"></iframe>",
+      "policy": {
+        "HTML.SafeIframe": true,
+        "URI.SafeIframeRegexp": "%^https://video\\.example\\.test/embed/%",
+        "HTML.Allowed": "p"
+      }
+    },
+    {
+      "id": "target-custom-enum",
+      "ability": "config.custom-attributes",
+      "op": "clean",
+      "input": "<p><a href=\"/a\" target=\"_blank\">A</a> <a href=\"/b\" target=\"chapter\">B</a></p>",
+      "policy": {
+        "HTML.Allowed": "a[href|target|rel],p"
+      }
+    },
+    {
+      "id": "target-allowed-frame-targets",
+      "ability": "config.allowed-frame-targets",
+      "op": "clean",
+      "input": "<p><a href=\"/a\" target=\"chapter\">A</a> <a href=\"/b\" target=\"_blank\">B</a></p>",
+      "app_config": {
+        "settings.custom_attributes": []
+      },
+      "policy": {
+        "HTML.Allowed": "a[href|target|rel],p",
+        "Attr.AllowedFrameTargets": [
+          "chapter"
+        ]
+      }
+    },
+    {
+      "id": "target-blank-external",
+      "ability": "config.target-blank",
+      "op": "clean",
+      "input": "<p><a href=\"https://example.test/a\">External</a> <a href=\"/b\">Local</a> <a>Unlinked</a></p>",
+      "policy": {
+        "HTML.Allowed": "a[href|target|rel],p",
+        "HTML.TargetBlank": true
+      }
+    },
+    {
+      "id": "nofollow-external",
+      "ability": "config.nofollow",
+      "op": "clean",
+      "input": "<p><a href=\"https://example.test/a\">External</a> <a href=\"/b\">Local</a> <a>Unlinked</a></p>",
+      "policy": {
+        "HTML.Allowed": "a[href|target|rel],p",
+        "HTML.Nofollow": true
+      }
+    }
+  ]
+}
