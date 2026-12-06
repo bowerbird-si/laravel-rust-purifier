@@ -1,10 +1,18 @@
 # Getting started
 
-The package is pre-release. To try it from the repository, add the adapter:
+Install `laravel-rust-purifier`, register its service provider in Laravel for Rust, and clean untrusted HTML fragments with typed profiles.
+
+Add the crate from crates.io:
+
+```sh
+cargo add laravel-rust-purifier
+```
+
+Or add it to `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust-purifier = { git = "https://github.com/bowerbird-si/laravel-rust-purifier" }
+laravel-rust-purifier = "0.1"
 ```
 
 Register the provider in your Laravel for Rust application:

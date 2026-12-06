@@ -7,14 +7,14 @@
 Rust port of [`mews/purifier`](https://github.com/mewebstudio/Purifier) for sanitizing rich-text
 HTML in Laravel for Rust. Community package, not affiliated with Laravel.
 
-**Status:** pre-release. The sanitizer and Laravel adapter are implemented,
+**Status:** alpha (`v0.1.0` on crates.io). Full PHP parity against `mews/purifier` 3.4.4,
 with fuzz targets for HTML, CSS, and URI handling.
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-purifier = { git = "https://github.com/bowerbird-si/laravel-rust-purifier" }
+laravel-rust-purifier = "0.1"
 ```
 
 ```rust
