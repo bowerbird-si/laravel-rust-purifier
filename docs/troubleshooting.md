@@ -2,6 +2,20 @@
 
 Common fixes for unknown profile fallbacks, from_settings overrides, FinalizedPolicy, InvalidIframePattern, custom elements and encoding errors.
 
+## `PurifierError` reference
+
+| Variant | Cause | Fix |
+| --- | --- | --- |
+| `MissingConfig` | Async `clean()` called outside an application with `PurifierServiceProvider`, or `Purifier::new(None)` | Register `PurifierServiceProvider`, pass `Some(PurifierConfig::default())`, or inject `Inject<Purifier>` |
+| `InvalidSetting(key)` | Directive or config key has an unsupported type or value | Check the named key in [Profiles and directives](profiles-and-directives.md) |
+| `InvalidIframePattern` | `URI.SafeIframeRegexp` is unanchored, invalid Rust regex syntax, or exceeds regex limits | Anchor with `^` or `\A` and keep the expression concise |
+| `UnsupportedEncoding` | Configured encoding is not an ASCII-compatible `encoding_rs` label (or input bytes fail strict decode) | Use UTF-8 (`clean`) or a supported ASCII-compatible encoding in `clean_bytes` |
+| `UnrepresentableOutput` | Sanitized output cannot round-trip losslessly into the configured legacy encoding | Prefer UTF-8 or reject the input rather than substituting replacement characters |
+| `FinalizedPolicy` | `clean_with_hook` tried to mutate directives while `finalize = true` | Set `PurifierConfig::default().with_finalize(false)` |
+| `ResourceLimit` | Input/output exceeded 1 MiB, nesting exceeded 128 levels, or DOM/JSON counts exceeded bounds | Reject with HTTP 422; never fall back to rendering unsanitized input |
+| `UnstableFragment` | Sanitized HTML did not stabilize within the pass limit | Reject the malformed fragment rather than returning raw input |
+| `HookRejected` | Application-supplied policy hook returned an error | Inspect your hook validation logic |
+
 ## Unknown profile name allows unexpected tags
 
 **Symptom:** Passing `PolicySelector::Profile("wiki".into())` before registering `"wiki"` allows tags such as `<h2>` or `<table>` that the curated `"default"` profile strips.

@@ -2,6 +2,25 @@
 
 Map mews/purifier calls to laravel-rust-purifier and account for differences in policy compilation, custom definitions and encodings.
 
+## Side-by-side example
+
+PHP (`mews/purifier`):
+
+```php
+use Mews\Purifier\Facades\Purifier;
+
+$clean = Purifier::clean($input, 'wiki');
+```
+
+Rust (`laravel-rust-purifier`):
+
+```rust
+use laravel_rust_purifier::{PolicySelector, clean};
+
+let selector = PolicySelector::Profile("wiki".into());
+let clean_html = clean(&input, Some(&selector)).await?;
+```
+
 ## Call mapping
 
 | PHP (`mews/purifier`) | Rust (`laravel-rust-purifier`) |
