@@ -1,0 +1,176 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "ezyang/htmlpurifier": "v4.19.1",
+            "laravel/framework": "v13.45.0",
+            "mews/purifier": "3.4.4"
+        }
+    },
+    "group": "api",
+    "cases": [
+        {
+            "id": "scalar-default",
+            "out": "<p><b>Field note</b></p>"
+        },
+        {
+            "id": "scalar-empty",
+            "out": ""
+        },
+        {
+            "id": "scalar-zero",
+            "out": "<p>0</p>"
+        },
+        {
+            "id": "array-empty",
+            "out": []
+        },
+        {
+            "id": "array-nested-keys",
+            "out": {
+                "draft": "<p><b>Oak</b></p>",
+                "tags": [
+                    "<p><i>Pine</i></p>",
+                    {
+                        "first": "<p>Elm</p>"
+                    }
+                ],
+                "4": "<p>Birch</p>"
+            }
+        },
+        {
+            "id": "array-per-call-policy",
+            "out": [
+                "<b>Oak</b>",
+                [
+                    "Pine"
+                ]
+            ]
+        },
+        {
+            "id": "convert-non-strings",
+            "out": [
+                "<p>23</p>",
+                "",
+                "",
+                "<p><b>Oak</b></p>"
+            ]
+        },
+        {
+            "id": "keep-non-strings",
+            "out": [
+                23,
+                false,
+                null,
+                "<p><b>Oak</b></p>"
+            ]
+        },
+        {
+            "id": "helper-wiki-policy",
+            "out": "<h2>Draft</h2>"
+        },
+        {
+            "id": "facade-default-policy",
+            "out": "<p><i>Published</i></p>"
+        },
+        {
+            "id": "construct-missing-config",
+            "out": {
+                "error": "missing_config"
+            }
+        },
+        {
+            "id": "underlying-instance",
+            "out": {
+                "same_instance": true,
+                "cleaned": "<p><b>Folder</b></p>"
+            }
+        },
+        {
+            "id": "provider-default",
+            "out": {
+                "provides": [
+                    "purifier"
+                ],
+                "singleton": true,
+                "class_alias": true,
+                "publishes_config": true,
+                "cache_directory": true,
+                "effective_mode": "0755"
+            }
+        },
+        {
+            "id": "provider-configured-cache-mode",
+            "out": {
+                "provides": [
+                    "purifier"
+                ],
+                "singleton": true,
+                "class_alias": true,
+                "publishes_config": true,
+                "cache_directory": true,
+                "effective_mode": "0700"
+            }
+        },
+        {
+            "id": "hook-with-policy",
+            "out": {
+                "calls": 1,
+                "cleaned": "<b>Oak</b>"
+            }
+        },
+        {
+            "id": "hook-without-policy",
+            "out": {
+                "calls": 0,
+                "cleaned": "<p><b>Oak</b></p>"
+            }
+        },
+        {
+            "id": "hook-with-array",
+            "out": {
+                "calls": 0,
+                "cleaned": [
+                    "Oak"
+                ]
+            }
+        },
+        {
+            "id": "finalize-off-clean",
+            "out": {
+                "calls": 1,
+                "cleaned": "<b>Oak</b>"
+            }
+        },
+        {
+            "id": "cast-both-get",
+            "out": "<h2>Draft</h2>note"
+        },
+        {
+            "id": "cast-both-set",
+            "out": "<h2>Draft</h2>note"
+        },
+        {
+            "id": "cast-input-get",
+            "out": {
+                "unchanged": true
+            }
+        },
+        {
+            "id": "cast-input-set",
+            "out": "<h2>Draft</h2>note"
+        },
+        {
+            "id": "cast-output-get",
+            "out": "<h2>Draft</h2>note"
+        },
+        {
+            "id": "cast-output-set",
+            "out": {
+                "unchanged": true
+            }
+        }
+    ]
+}

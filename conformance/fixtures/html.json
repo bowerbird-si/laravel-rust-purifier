@@ -1,0 +1,135 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "ezyang/htmlpurifier": "v4.19.1",
+            "laravel/framework": "v13.45.0",
+            "mews/purifier": "3.4.4"
+        }
+    },
+    "group": "html",
+    "cases": [
+        {
+            "id": "wiki-heading-code-table",
+            "out": "<h1>Plans</h1><p class=\"note\">Type <code>map</code>.</p><pre>  oak\n  elm</pre><table><caption>Trees</caption><thead><tr><th scope=\"col\">Name</th></tr></thead><tbody><tr><td>Oak</td></tr></tbody></table>"
+        },
+        {
+            "id": "wiki-image-link-list",
+            "out": "<ul><li><a href=\"/wiki/tree\" title=\"Notes\">Tree</a></li></ul><img src=\"/static/oak.png\" alt=\"Oak\" width=\"120\" height=\"80\" />"
+        },
+        {
+            "id": "doctype-strict-voids",
+            "out": "<p>One<br>Two</p><img src=\"/a.png\" alt=\"A\">"
+        },
+        {
+            "id": "doctype-xhtml-voids",
+            "out": "<p>One<br />Two</p><img src=\"/a.png\" alt=\"A\" />"
+        },
+        {
+            "id": "html-allowed-inline-attribute",
+            "out": "<p class=\"entry\"><a href=\"/a\">Entry</a></p>"
+        },
+        {
+            "id": "html-allowed-elements",
+            "out": "<p>AB<em>C</em></p>"
+        },
+        {
+            "id": "html-allowed-attributes",
+            "out": "<p class=\"entry\"><a href=\"/a\">Entry</a></p>"
+        },
+        {
+            "id": "html-separate-allowlists-win",
+            "out": "<p>B<em title=\"T\">C</em></p>"
+        },
+        {
+            "id": "drop-active-tags-and-attrs",
+            "out": "<p>Beforefallback markerframe marker<a href=\"/doc\">After</a></p>"
+        },
+        {
+            "id": "unwrap-unsupported-container",
+            "out": "<p>First <strong>bold</strong></p>\n\n<p>Second</p>"
+        },
+        {
+            "id": "image-source-required",
+            "out": "<p>Before  after.</p>"
+        },
+        {
+            "id": "malformed-unclosed-formatting",
+            "out": "<p>One <b>two <i>three</i></b></p>"
+        },
+        {
+            "id": "malformed-mismatched-formatting",
+            "out": "<p><b>Oak<i>Pine</i></b>Elm</p>\n\n<p>Birch</p>"
+        },
+        {
+            "id": "malformed-table-cells",
+            "out": "<table><tr><td>Oak</td><td>Pine</td></tr><tr><td>Elm</td></tr></table>"
+        },
+        {
+            "id": "malformed-list-items",
+            "out": "<ul><li>Oak</li><li>Pine<ul><li>Elm</li></ul></li></ul>"
+        },
+        {
+            "id": "empty-and-whitespace-nodes",
+            "out": "<p>Oak</p>"
+        },
+        {
+            "id": "keep-empty-nodes",
+            "out": "<p></p><p>  </p><p><strong></strong>Oak</p>"
+        },
+        {
+            "id": "empty-nonbreaking-space",
+            "out": "<p> </p>\n\n<p>Oak</p>"
+        },
+        {
+            "id": "paragraph-newlines",
+            "out": "<p>Oak\nPine</p>\n\n<p>Elm</p>\n\n<p><b>Birch</b></p>"
+        },
+        {
+            "id": "paragraph-disabled",
+            "out": "Oak\n\nPine"
+        },
+        {
+            "id": "paragraph-mixed-blocks",
+            "out": "<p>Oak</p>\n\n<p>Pine</p>\n\n<div>Elm</div><p>Birch</p>"
+        },
+        {
+            "id": "entities-text-and-attribute",
+            "out": "<p>&lt;oak&gt; &amp; \" ' © é 🌳 &amp;unknown;</p>\n\n<p><a href=\"/wiki?x=1&amp;y=2\" title=\"&quot;Notes&quot; &amp; maps\">Maps</a></p>"
+        },
+        {
+            "id": "utf8-and-line-endings",
+            "out": "<p>café · Ελληνικά · 日本語 · 🌳\nnext\nlast</p>"
+        },
+        {
+            "id": "invalid-utf8-input",
+            "out": {
+                "hex": "3c703e41423c2f703e"
+            }
+        },
+        {
+            "id": "windows-1252-round-trip",
+            "out": {
+                "hex": "3c703e636166e920803c2f703e"
+            }
+        },
+        {
+            "id": "class-style-id-separate",
+            "out": "<p class=\"note wide\" id=\"oak\" style=\"color:#FF0000;\">A</p>"
+        },
+        {
+            "id": "id-prefix-and-duplicates",
+            "out": "<p id=\"wiki-oak\">A</p><p>B</p><p id=\"wiki-elm\">C</p>"
+        },
+        {
+            "id": "id-disabled-by-default",
+            "out": "<p>A</p>"
+        },
+        {
+            "id": "id-invalid-value",
+            "out": "<p>A</p>"
+        }
+    ]
+}

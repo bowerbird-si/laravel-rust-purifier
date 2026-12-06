@@ -180,8 +180,8 @@ admits them. Table sections, rows and cells must form a coherent tree. Preserve 
 whitespace where its container semantics call for it. An unsupported passive container can
 lose its tags while its allowed descendants or text survive. Discard stylesheet and script
 bodies, event-handler attributes and other ineligible active markup. In the default profile,
-ordinary text between removed object or iframe tags remains as fallback text. An image without a
-usable source cannot be emitted as if it were a valid image. `class`, `id` and `style` are
+ordinary text between removed object or iframe tags remains as fallback text. An image without
+a usable source cannot be emitted as if it were a valid image. `class`, `id` and `style` are
 separate allowlist entries. Allowing one does not authorize either of the others.
 
 Repair unclosed elements and mismatched nesting into balanced markup. End paragraphs, list items
@@ -204,8 +204,8 @@ ordinary Unicode text and preserve the meaning of nonbreaking spaces. Unknown na
 remain text, with the ampersand escaped when needed. Emit normalized tags and double-quoted
 attributes. Treat line breaks and void-element spacing as parts of the oracle's string contract,
 not differences to silently ignore. The HTML 4.01 Strict case uses bare void tags, while
-the XHTML case uses a space before the final slash. The UTF-8 fixture includes multibyte text, an emoji and
-mixed line endings. PHP converts carriage returns and CRLF to LF and drops invalid bytes in
+the XHTML case uses a space before the final slash. The UTF-8 fixture includes multibyte
+text, an emoji and mixed line endings. PHP converts carriage returns and CRLF to LF and drops invalid bytes in
 the UTF-8 probe. The Windows-1252 case returns the cleaned bytes in that encoding, including
 the non-ASCII characters. The byte fixtures carry no invalid UTF-8 in JSON.
 
@@ -227,8 +227,8 @@ validate. `CSS.AllowedProperties` restricts this set further by CSS property nam
 not supply value semantics for an otherwise unsupported property. Normalize case where CSS is
 case-insensitive. The tested named colour is emitted in uppercase hexadecimal form, and
 retained declarations end in semicolons. Discard invalid declarations independently of valid
-neighbours, and remove an empty style attribute. Do not admit active CSS, external stylesheets or arbitrary CSS URL
-values as a result of a permissive markup policy. The curated default includes text formatting
+neighbours, and remove an empty style attribute. Do not admit active CSS, external
+stylesheets or arbitrary CSS URL values as a result of a permissive markup policy. The curated default includes text formatting
 and colour, not arbitrary layout declarations.
 
 ### 5.4 URI-bearing attributes and iframes
@@ -246,14 +246,14 @@ ampersands in HTML attributes. Dropping an anchor's invalid destination need not
 label. A rejected required source may cause the element itself to disappear. Purification does
 not fetch a URL.
 
-`HTML.SafeIframe` is off by default. To retain an iframe, its element and source attribute must
-be eligible under the markup policy, the iframe switch must be on. To retain a
-source, it must be a valid permitted URI matching `URI.SafeIframeRegexp`. A regular expression is a trusted
-application policy, not user input. When constructing a new policy, constrain scheme, authority
+`HTML.SafeIframe` is off by default. To retain an iframe, the element must be eligible under
+the markup policy and the iframe switch must be on. A retained source must be allowed by the
+attribute policy and be a valid permitted URI matching `URI.SafeIframeRegexp`. A regular
+expression is a trusted application policy, not user input. When constructing a new policy, constrain scheme, authority
 and path to the exact intended origins and embedding endpoints. Merely configuring the
 expression does not turn on iframes. A rejected or missing source can leave a source-less
 iframe in PHP output when the element is otherwise eligible. An absent or unusable expression
-must not broaden iframe access. The PHP fixtures use ordinary accepted and rejected embed URLs, not bypass payloads.
+must not broaden iframe access. The PHP fixtures use ordinary accepted and rejected embed URLs.
 
 ## 6. Conformance files and result contract
 
@@ -303,4 +303,5 @@ file belongs in the committed fixtures.
   (commit `b2705cc6c832ce7229373418e191d71b6c037841`, MIT) and ezyang/htmlpurifier 4.19.1
   (LGPL-2.1-or-later). Inspected the pinned wrapper and prepared an oracle using its public
   API, with synthetic inputs. Wrote the behaviour spec, coverage inventory and conformance
-  harness. No Rust implementation code was written.
+  harness. Generated and reviewed 87 facts in the pinned FrankenPHP container on CI.
+  No Rust implementation code was written.

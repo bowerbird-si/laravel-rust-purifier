@@ -1,0 +1,72 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "ezyang/htmlpurifier": "v4.19.1",
+            "laravel/framework": "v13.45.0",
+            "mews/purifier": "3.4.4"
+        }
+    },
+    "group": "profiles",
+    "cases": [
+        {
+            "id": "profile-default-allowlist",
+            "out": "<p>Title</p>\n\n<div><p style=\"text-align:right;\">Text</p></div>"
+        },
+        {
+            "id": "profile-test-id",
+            "out": "<div id=\"draft\" class=\"note\">Note</div>"
+        },
+        {
+            "id": "profile-default-no-id",
+            "out": "<div>Note</div>"
+        },
+        {
+            "id": "profile-custom-wiki",
+            "out": "<h2>Title</h2><p class=\"note\">Type <code>mkdir notes</code>.</p>"
+        },
+        {
+            "id": "profile-unknown",
+            "out": "<h2>Title</h2>Loose text"
+        },
+        {
+            "id": "profile-empty-map",
+            "out": "<p>TitleLoose text</p>"
+        },
+        {
+            "id": "profile-nonempty-map",
+            "out": "<h2>Title</h2>Loose text"
+        },
+        {
+            "id": "app-default-profile-replaced",
+            "out": "<h2>Title</h2>Text"
+        },
+        {
+            "id": "per-call-policy-isolated",
+            "out": [
+                "<h2>Title</h2>",
+                "<p>Title</p>",
+                "<p id=\"entry\">First</p>",
+                "<p>Second</p>"
+            ]
+        },
+        {
+            "id": "custom-definition-public-html5",
+            "out": "<article class=\"entry\"><h2>Title</h2><section>Note <mark>marked</mark>.</section></article>"
+        },
+        {
+            "id": "custom-definition-app-element",
+            "out": "<wiki-note priority=\"low\">Draft</wiki-note>"
+        },
+        {
+            "id": "custom-elements-app-element",
+            "out": "<wiki-chip tone=\"quiet\">New</wiki-chip>"
+        },
+        {
+            "id": "custom-attributes-enum",
+            "out": "<p data-status=\"draft\">A</p><p>B</p>"
+        }
+    ]
+}

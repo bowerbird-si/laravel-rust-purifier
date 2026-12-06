@@ -1,0 +1,99 @@
+{
+    "format_version": 1,
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "ezyang/htmlpurifier": "v4.19.1",
+            "laravel/framework": "v13.45.0",
+            "mews/purifier": "3.4.4"
+        }
+    },
+    "group": "css-uri",
+    "cases": [
+        {
+            "id": "css-gated-by-style-attr",
+            "out": "<p style=\"color:#FF0000;\">A</p>\n\n<p><b>B</b></p>"
+        },
+        {
+            "id": "css-property-filter",
+            "out": "<p style=\"color:#FF0000;font-weight:bold;\">A</p>"
+        },
+        {
+            "id": "css-invalid-value-and-unsupported-property",
+            "out": "<p><span style=\"font-size:12px;text-decoration:underline;\">Text</span></p>"
+        },
+        {
+            "id": "css-no-declarations-left",
+            "out": "<p>Text</p>"
+        },
+        {
+            "id": "uri-default-absolute-and-relative",
+            "out": "<p><a href=\"https://example.test/guide\">Web</a> <a href=\"/guide?x=1&amp;y=2\">Local</a> <a href=\"#notes\">Notes</a> <a href=\"//example.test/guide\">Network path</a></p>"
+        },
+        {
+            "id": "uri-scheme-restriction",
+            "out": "<p><a href=\"http://example.test/a\">HTTP</a> <a href=\"https://example.test/b\">HTTPS</a> <a>FTP</a> <a href=\"/d\">Relative</a></p>"
+        },
+        {
+            "id": "uri-disallowed-schemes",
+            "out": "<p><a>Data</a> <a>Unknown</a> <a>File</a></p>"
+        },
+        {
+            "id": "uri-default-ftp",
+            "out": "<p><a href=\"ftp://example.test/guide\">FTP</a></p>"
+        },
+        {
+            "id": "iframe-default-drops",
+            "out": ""
+        },
+        {
+            "id": "iframe-youtube-accepts",
+            "out": "<iframe src=\"https://www.youtube.com/embed/sample\" width=\"320\" height=\"180\" allowfullscreen=\"\"></iframe>"
+        },
+        {
+            "id": "iframe-youtube-vimeo-relative",
+            "out": "<iframe src=\"//player.vimeo.com/video/123\" title=\"Studio\"></iframe>"
+        },
+        {
+            "id": "iframe-youtube-rejects-other-pages",
+            "out": "<iframe></iframe><iframe></iframe>"
+        },
+        {
+            "id": "iframe-youtube-requires-www",
+            "out": "<iframe></iframe>"
+        },
+        {
+            "id": "iframe-custom-allows-only-matching-prefix",
+            "out": "<iframe src=\"https://video.example.test/embed/demo\" title=\"Preview\"></iframe><iframe></iframe>"
+        },
+        {
+            "id": "iframe-regexp-alone-does-not-enable-iframe",
+            "out": ""
+        },
+        {
+            "id": "iframe-enabled-without-allowlist",
+            "out": "<iframe></iframe>"
+        },
+        {
+            "id": "iframe-not-in-html-allowlist",
+            "out": "<p>Note</p>"
+        },
+        {
+            "id": "target-custom-enum",
+            "out": "<p><a href=\"/a\" target=\"_blank\" rel=\"noreferrer noopener\">A</a> <a href=\"/b\">B</a></p>"
+        },
+        {
+            "id": "target-allowed-frame-targets",
+            "out": "<p><a href=\"/a\" target=\"chapter\" rel=\"noreferrer noopener\">A</a> <a href=\"/b\">B</a></p>"
+        },
+        {
+            "id": "target-blank-external",
+            "out": "<p><a href=\"https://example.test/a\" target=\"_blank\" rel=\"noreferrer noopener\">External</a> <a href=\"/b\">Local</a> <a>Unlinked</a></p>"
+        },
+        {
+            "id": "nofollow-external",
+            "out": "<p><a href=\"https://example.test/a\" rel=\"nofollow\">External</a> <a href=\"/b\">Local</a> <a>Unlinked</a></p>"
+        }
+    ]
+}
