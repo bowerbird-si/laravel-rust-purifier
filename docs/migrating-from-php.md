@@ -1,57 +1,35 @@
 # Migrating from PHP
 
-Map PHP purifier calls to the Rust API and account for differences in policy, configuration, and output.
+Map mews/purifier calls to laravel-rust-purifier and account for differences in policy compilation, custom definitions and encodings.
 
-| PHP | Rust |
+## Call mapping
+
+| PHP (`mews/purifier`) | Rust (`laravel-rust-purifier`) |
 | --- | --- |
 | `Purifier::clean($html)` | `purifier.clean(html, None)?` |
-| `clean($html, 'wiki')` | `clean(html, Some(&PolicySelector::Profile("wiki".into()))).await?` |
+| `clean($html, 'wiki')` | `laravel_rust_purifier::clean(html, Some(&PolicySelector::Profile("wiki".into()))).await?` |
 | `Purifier::clean($array)` | `purifier.clean_value(&value, None)?` |
 | `Purifier::clean($html, $config, $hook)` | `purifier.clean_with_hook(&value, Some(&selector), hook)?` |
 | `Purifier::getInstance()` | `purifier.get_instance()` |
-| `CleanHtml`, `CleanHtmlInput`, `CleanHtmlOutput` | Construct the same-named wrapper with a selector and call its read or write method |
-| Provider and class alias | Register `PurifierServiceProvider` and resolve `Purifier` or `dyn PurifierService` |
+| `CleanHtml`, `CleanHtmlInput`, `CleanHtmlOutput` | Construct the same-named wrapper with `Option<PolicySelector>` and call `.get(...)` or `.set(...)` |
+| `PurifierServiceProvider` and `app('purifier')` | Register `PurifierServiceProvider` and resolve `Purifier` or `dyn PurifierService` |
+| `config/purifier.php` | `PurifierConfig::default().with_profile(...)` or `PurifierConfig::from_settings(Some(&json))` |
 
-`PurifierConfig::from_settings` merges a PHP-shaped config object at the
-top level. A supplied `settings` object replaces packaged profiles and
-custom definitions. To add one profile without replacing the other profiles,
-use `with_profile`. Hooks take effect only for scalar calls with an explicit
-selector and can edit directives only when `finalize` is disabled.
-`ignoreNonStrings` preserves non-string leaves without sanitizing them. On an
-explicitly selected scalar call, the hook runs before this bypass and any hook
-error still propagates.
-Likewise, an input-only cast's read path and an output-only cast's write
-path do not sanitize.
+## Configuration merging and hooks
 
-## Behaviour to account for
+- `PurifierConfig::from_settings` merges top-level keys (`encoding`, `finalize`, `ignoreNonStrings`), while supplying a `settings` object replaces all packaged profiles and custom definitions. Use `PurifierConfig::default().with_profile("wiki", directives)` to add one profile without replacing `default`, `test` and `youtube`.
+- Hooks in `clean_with_hook` take effect only for scalar `Value` calls with an explicit `Some(&selector)` and can edit directives only when `finalize` is `false`.
+- `ignoreNonStrings` preserves non-string leaves without sanitizing them. On an explicitly selected scalar call, the hook still runs before this bypass and any hook error propagates.
+- `CleanHtmlInput::get` and `CleanHtmlOutput::set` return the original `&Value` without sanitizing.
 
-- There is no PHP config publication, Lumen configuration load, Composer
-  discovery, or disk-backed definition cache. The legacy cache settings
-  are accepted for migration but do not write files. Custom definition
-  metadata (`id`, `rev`, and optional `debug`) is validated and discarded.
-- Prohibited `object` and `iframe` elements are removed with their fallback
-  text. Content from a blocked embed is not carried into the surrounding HTML.
-- HTTPS-only URI scheme lists reject explicit `http://` to avoid allowing
-  unencrypted navigation. They do not prohibit relative or network-path references.
-- The built-in YouTube profile matches exact YouTube and Vimeo embed hosts
-  and path prefixes. A lookalike hostname such as `www.youtube.com.evil.example`
-  does not qualify.
-- The HTML, CSS and URI grammars are deliberately restricted. An allowlist
-  narrows eligible definitions rather than authorizing arbitrary attributes,
-  browser features, functions, or URI schemes. Percent-encode non-ASCII URI
-  components. Frame regexes must be anchored and use Rust regex syntax.
-- Custom elements require lowercase ASCII names containing a hyphen. They
-  support Block or Inline categories, Flow or Inline child models, and
-  `Common` or no inherited attribute collection. Only introduce custom
-  elements whose application-defined behavior you trust.
-- Custom attributes support Text (also called CDATA), Integer, Bool, or Enum,
-  not PHP validator classes. Extensions are limited to `data-*`, `aria-*`,
-  eligible application-defined attributes on custom elements, and a typed
-  `Enum` for anchor targets. An explicit allowlist still applies.
-- Use `clean_bytes` for the configured legacy encoding. The string API is
-  always UTF-8. Legacy output can use HTML character references in text and
-  attribute values. Bytes that cannot preserve the sanitized fragment are
-  rejected rather than returned with silent substitutions.
-- IDs are prefixed once and deduplicated per fragment, including when
-  re-cleaning an already-prefixed fragment. Add an application-specific
-  prefix if IDs are needed.
+## Policy and runtime differences
+
+- **No config publish or disk cache:** Register `PurifierServiceProvider` explicitly. There is no PHP config publication, Lumen boot hook, Composer discovery, or disk-backed definition cache. Legacy `cachePath`, `cacheFileMode`, `Cache.SerializerPath`, `Cache.SerializerPermissions` and `Core.Encoding` keys are accepted for migration and ignored at runtime; custom definition metadata (`id`, `rev`, optional `debug`) is validated and discarded.
+- **Blocked embeds drop fallback text:** Prohibited `object`, `iframe` and `svg` elements are removed together with their fallback text so blocked embed content is not carried into surrounding HTML.
+- **Strict HTTPS schemes and iframe boundaries:** HTTPS-only `URI.AllowedSchemes` lists reject explicit `http://` links (relative and network-path references are governed separately). The packaged `youtube` profile matches exact YouTube and Vimeo embed host and path prefixes, rejecting lookalike hostnames.
+- **Restricted HTML, CSS and URI grammars:** Allowlists narrow eligible definitions rather than enabling arbitrary attributes, CSS functions, or URI schemes. Percent-encode non-ASCII URI components. `URI.SafeIframeRegexp` must be anchored (`^` or `\A`) and use Rust regex syntax.
+- **Custom elements and attributes:** Custom elements require lowercase ASCII names containing a hyphen, `Block`/`Inline` categories, `Flow`/`Inline` child models, and `Common` or `""`. Custom attributes use native `Text` (`CDATA`), `Integer`, `Bool`, or `Enum#...` validators in restricted scopes rather than PHP validator classes, and still require allowlisting in `HTML.Allowed`.
+- **Legacy encodings via `clean_bytes`:** The string API is always UTF-8. Use `clean_bytes` for configured legacy encodings; unrepresentable output is rejected with `PurifierError::UnrepresentableOutput` rather than emitting silent replacements.
+- **Per-fragment IDs:** IDs are prefixed once and deduplicated per fragment, including on re-clean.
+
+See [Profiles and directives](profiles-and-directives.md), [Security, limits and encodings](security-and-limits.md), and [Troubleshooting](troubleshooting.md) for details.

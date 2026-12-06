@@ -1,0 +1,63 @@
+# The package's home page on oss.bowerbird.si (the docs site reads it at a pinned commit). The docs overview is
+# docs/index.md. Keep the claims in step with the README; every example here is checked against it.
+
+tagline = "Allowlist HTML sanitization for Rust and Laravel for Rust."
+lead = "Independent MIT implementation of mews/purifier 3.4.4, tested against 87 PHP-generated fixtures. Clean rich-text HTML fragments with curated profiles, CSS and URI allowlists, resource budgets, and Laravel service and cast integration."
+install = "cargo add laravel-rust-purifier@0.1"
+
+[[feature]]
+title = "Curated profiles and typed policies"
+text = "Ships with `default`, `test` and `youtube` profiles, adds custom profiles with `PurifierConfig::with_profile`, and accepts PHP-shaped JSON settings via `from_settings`."
+
+[[feature]]
+title = "HTML, CSS and URI allowlists"
+text = "Restricts elements, attributes, inline CSS properties, URI schemes, anchored iframe regexes and hyphenated custom elements with typed constraints."
+
+[[feature]]
+title = "Laravel service provider and casts"
+text = "Registers `Purifier` and `dyn PurifierService` singletons via `PurifierServiceProvider`, provides async `clean()` helpers, and ships `CleanHtml`, `CleanHtmlInput` and `CleanHtmlOutput`."
+
+[[feature]]
+title = "Bounded memory, depth and encodings"
+text = "Enforces 1 MiB byte and 128-level nesting limits, removes blocked embeds with their fallback text, keeps UTF-8 on strings, and verifies legacy encodings in `clean_bytes`."
+
+[[feature]]
+title = "Framework-free core crate"
+text = "Depend on `laravel-rust-purifier-core` (`#![forbid(unsafe_code)]`) when you want HTML body sanitization in any Rust program without a web framework."
+
+[[example]]
+title = "Clean rich-text HTML with the default profile"
+text = "Use the curated default profile to keep safe formatting and strip scripts and disallowed markup."
+lang = "rust"
+code = """
+use laravel_rust_purifier::{Purifier, PurifierConfig, PurifierError};
+
+fn main() -> Result<(), PurifierError> {
+    let purifier = Purifier::new(Some(PurifierConfig::default()))?;
+    let html = purifier.clean("<strong>Field notes</strong>", None)?;
+    assert_eq!(html, "<p><strong>Field notes</strong></p>");
+    Ok(())
+}
+"""
+
+[[example]]
+title = "Configure a custom wiki profile"
+text = "Restrict elements, enforce HTTPS-only links, prefix IDs, and add safe link attributes."
+lang = "rust"
+code = """
+use laravel_rust_purifier::{DirectiveMap, PolicySelector, Purifier, PurifierConfig};
+use serde_json::json;
+
+let mut wiki = DirectiveMap::new();
+wiki.insert("HTML.Allowed".into(), json!("h2[id],p[id],strong,code,pre,a[href|target|rel]"));
+wiki.insert("URI.AllowedSchemes".into(), json!(["https"]));
+wiki.insert("Attr.EnableID".into(), json!(true));
+wiki.insert("Attr.IDPrefix".into(), json!("doc-"));
+wiki.insert("HTML.TargetBlank".into(), json!(true));
+wiki.insert("HTML.Nofollow".into(), json!(true));
+
+let purifier = Purifier::new(Some(PurifierConfig::default().with_profile("wiki", wiki)))?;
+let selector = PolicySelector::Profile("wiki".into());
+let html = purifier.clean(r#"<h2 id="intro">Guide</h2>"#, Some(&selector))?;
+assert_eq!(html, r#"<h2 id="doc-intro">Guide</h2>"#);
+"""
