@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-purifier-conformance",
+    "description": "The PHP oracle for laravel-rust-purifier's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "mews/purifier": "3.4.4"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
