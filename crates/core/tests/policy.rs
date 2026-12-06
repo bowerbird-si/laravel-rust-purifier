@@ -255,3 +255,27 @@ fn definition_extensions_obey_required_attributes_and_allowlists() -> Test {
     assert_eq!(service.clean(input, omit.as_ref())?, "<p>Elm</p>");
     Ok(())
 }
+
+#[test]
+fn clean_bytes_rejects_unrepresentable_raw_text_in_allowed_iframe() -> Test {
+    let config = PurifierConfig::from_settings(Some(&json!({
+        "encoding": "Big5"
+    })))?;
+    let service = Purifier::new(Some(config))?;
+    let youtube = Some(PolicySelector::Profile("youtube".to_owned()));
+
+    // Big5 0x88 0x62 decodes to U+00CA U+0304, which the Big5 encoder cannot emit directly.
+    // Inside normal text, numeric HTML references decode back to the same text and stay idempotent.
+    let normal = service.clean_bytes(b"<p>\x88\x62</p>", None)?;
+    assert_eq!(normal, b"<p>&#202;&#772;</p>");
+    assert_eq!(service.clean_bytes(&normal, None)?, normal);
+
+    // Inside an allowed iframe, HTML5 parses children as raw text so numeric references would alter
+    // the text and break re-sanitization; reject cleanly on the first call instead.
+    let iframe_input = b"<iframe src=\"https://www.youtube.com/embed/abc\">\x88\x62</iframe>";
+    assert!(matches!(
+        service.clean_bytes(iframe_input, youtube.as_ref()),
+        Err(PurifierError::UnrepresentableOutput)
+    ));
+    Ok(())
+}

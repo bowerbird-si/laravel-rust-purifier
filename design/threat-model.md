@@ -38,7 +38,7 @@ This document describes the security boundaries, threats, and mitigations for `l
 
 - **Risk:** `javascript:`, `vbscript:`, `data:text/html`, `blob:`, and `file:` URIs in `href`, `src`, `action`, `formaction`, `cite`, `poster`, or `xlink:href` execute code or exfiltrate data. Attackers routinely obfuscate schemes with leading/embedded ASCII control characters (`\t`, `\n`, `\r`, `\0`), whitespace, mixed case (`JaVaScRiPt:`), or HTML character references (`&#106;avascript:`). Overly broad `URI.SafeIframeRegexp` patterns (missing anchors or unescaped dots) allow attacker origins inside `<iframe>`.
 - **Mitigation:**
-  - Decode HTML entities during HTML5 parsing before URI validation, strip leading/trailing whitespace and disallowed control characters before inspecting the scheme, and compare schemes case-insensitively against an explicit allowlist (`http`, `https`, `mailto`, `ftp`, `nntp`, `news`, `tel` by default; `data:` disallowed unless explicitly opted in and restricted to safe non-SVG raster MIME types).
+  - Decode HTML entities during HTML5 parsing before URI validation, strip leading/trailing whitespace and disallowed control characters before inspecting the scheme, and compare schemes case-insensitively against an explicit allowlist (`http`, `https`, `mailto`, `ftp`, `nntp`, `news`, `tel` by default; `data:` is rejected unconditionally).
   - Reject relative/protocol-relative or malformed URIs when a policy disallows them, and validate `<iframe>` `src` against both allowed schemes (`https`/`http`) and the configured `URI.SafeIframeRegexp` anchor semantics.
   - Apply `rel="noopener noreferrer"` (and `nofollow` when `HTML.Nofollow` is set) whenever `target="_blank"` is permitted, preventing reverse tabnabbing.
 

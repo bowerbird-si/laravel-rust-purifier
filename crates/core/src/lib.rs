@@ -157,9 +157,17 @@ impl Purifier {
                 return Err(PurifierError::ResourceLimit);
             }
         }
-        encode_exact(self.encoding, &escaped)
+        let encoded = encode_exact(self.encoding, &escaped)
             .map(Cow::into_owned)
-            .ok_or(PurifierError::UnrepresentableOutput)
+            .ok_or(PurifierError::UnrepresentableOutput)?;
+        let reparsed = self
+            .encoding
+            .decode_without_bom_handling_and_without_replacement(&encoded)
+            .ok_or(PurifierError::UnrepresentableOutput)?;
+        match self.clean(&reparsed, select) {
+            Ok(recleaned) if recleaned == cleaned => Ok(encoded),
+            _ => Err(PurifierError::UnrepresentableOutput),
+        }
     }
 
     /// Clean a PHP-style nested collection, preserving object keys and their order.
