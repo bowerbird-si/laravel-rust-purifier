@@ -6,6 +6,37 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+Requires `laravel-rust` 0.3 (was 0.2).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.3 (was 0.2).
+
+### Migration from 0.1
+
+Update both dependencies in your application's `Cargo.toml`.
+
+Before
+
+```toml
+[dependencies]
+laravel-rust = "0.2"
+laravel-rust-purifier = "0.1"
+```
+
+After
+
+```toml
+[dependencies]
+laravel-rust = "0.3"
+laravel-rust-purifier = "0.2"
+```
+
+If you use the framework-free `laravel-rust-purifier-core` directly, change its version to
+`"0.2"`. It still does not require the framework.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

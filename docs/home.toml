@@ -3,7 +3,7 @@
 
 tagline = "Allowlist HTML sanitization for Rust and Laravel for Rust."
 lead = "Independent MIT implementation of mews/purifier 3.4.4, tested against 87 PHP-generated fixtures. Clean rich-text HTML fragments with curated profiles, CSS and URI allowlists, resource budgets, and Laravel service and cast integration."
-install = "cargo add laravel-rust-purifier"
+install = "cargo add laravel-rust-purifier@0.2"
 
 [[feature]]
 title = "Curated profiles and typed policies"

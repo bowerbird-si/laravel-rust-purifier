@@ -6,7 +6,7 @@ Install laravel-rust-purifier, register PurifierServiceProvider in Laravel for R
 
 | Crate | Purpose | Framework dependency |
 | --- | --- | --- |
-| `laravel-rust-purifier` | `PurifierServiceProvider`, `Purifier`, `PurifierService`, async `clean` / `clean_value`, `CleanHtml` / `CleanHtmlInput` / `CleanHtmlOutput`, plus core re-exports. | `laravel-rust` 0.2 |
+| `laravel-rust-purifier` | `PurifierServiceProvider`, `Purifier`, `PurifierService`, async `clean` / `clean_value`, `CleanHtml` / `CleanHtmlInput` / `CleanHtmlOutput`, plus core re-exports. | `laravel-rust` 0.3 |
 | `laravel-rust-purifier-core` | Standalone `Purifier`, `PurifierConfig`, `Policy`, `PolicySelector`, `PolicyEditor`, `DirectiveMap` and `PurifierError` (`#![forbid(unsafe_code)]`). | None |
 
 Install the Laravel adapter from crates.io:
@@ -19,7 +19,7 @@ Or add it to `Cargo.toml`:
 
 ```toml
 [dependencies]
-laravel-rust-purifier = "0.1"
+laravel-rust-purifier = "0.2"
 ```
 
 Without Laravel, install the standalone core crate instead:

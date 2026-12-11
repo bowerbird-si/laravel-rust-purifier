@@ -16,7 +16,7 @@ authors.workspace = true
 
 [dependencies]
 laravel-rust.workspace = true
-laravel-rust-purifier-core = { version = "0.1.0", path = "../core" }
+laravel-rust-purifier-core = { version = "0.2.0", path = "../core" }
 serde_json.workspace = true
 
 [dev-dependencies]

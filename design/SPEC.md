@@ -32,7 +32,7 @@ matching fixture as sufficient to authorize a construct the effective policy exc
   operation usable independently of the adapter. If a legacy encoding is supported, expose an
   explicit bytes boundary rather than interpreting invalid bytes as a Rust string.
 - `crates/laravel-rust-purifier` publishes `laravel-rust-purifier`. It depends on the core and uses
-  the Laravel for Rust 0.2 range. It owns configuration and service registration, a `clean`
+  the Laravel for Rust 0.3 range. It owns configuration and service registration, a `clean`
   convenience entry point, collection traversal and cast-like integrations. Keep framework
   objects and global container state out of the core. Register an application-scoped instance,
   with the application policy supplied by the adapter. Do not expose a PHP-engine type.
