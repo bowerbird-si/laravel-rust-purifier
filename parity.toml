@@ -6,8 +6,9 @@ schema = 1
 package = "mews/purifier"
 version = "3.4.4"
 commit = "b2705cc6c832ce7229373418e191d71b6c037841"     # the full commit SHA of that release
-license = "MIT"
-porting = "independent"  # underlying engine is LGPL; independent two-session implementation
+# The PHP behaviour contract covers the MIT wrapper and its LGPL HTML Purifier engine.
+license = "MIT AND LGPL-2.1-or-later"
+porting = "independent"
 url = "https://github.com/mewebstudio/Purifier"
 
 [environment]

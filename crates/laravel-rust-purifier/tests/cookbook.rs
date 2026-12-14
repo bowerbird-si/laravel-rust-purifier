@@ -8,6 +8,21 @@ use laravel_rust_purifier::{
 use serde_json::{Value, json};
 
 #[test]
+fn checks_exact_profile_names_after_settings_replace_packaged_profiles() -> Result<(), PurifierError> {
+    let config = PurifierConfig::from_settings(Some(&json!({
+        "settings": {"wiki": {"HTML.Allowed": "p,strong"}}
+    })))?;
+    let purifier = Purifier::new(Some(config))?;
+
+    assert!(purifier.has_profile("wiki"));
+    assert!(!purifier.has_profile("default"));
+    assert!(!purifier.has_profile("youtube"));
+    assert!(!purifier.has_profile("unknown"));
+    assert!(!purifier.has_profile(""));
+    Ok(())
+}
+
+#[test]
 fn recipe_wiki_profile_https_and_prefixed_ids() -> Result<(), PurifierError> {
     let mut wiki = DirectiveMap::new();
     wiki.insert(

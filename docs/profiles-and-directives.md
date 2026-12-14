@@ -14,6 +14,8 @@ Configure named profiles, inline policies, supported HTML/CSS/URI directives, pe
 
 ## Selecting a policy (`PolicySelector`)
 
+Use `purifier.has_profile(name)` to check for a configured name before selecting a policy. The check is case-sensitive and returns `false` for an empty name or a name absent from the configuration.
+
 | Selector | Effective policy |
 | --- | --- |
 | `None` or `Some(&PolicySelector::Default)` | Compiled `"default"` profile (or engine defaults if `"default"` was removed via `from_settings`). |

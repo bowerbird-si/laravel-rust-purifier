@@ -4,10 +4,10 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-purifier/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-purifier/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-purifier?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-purifier) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-purifier?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-purifier) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2087%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
-Rust port of [`mews/purifier`](https://github.com/mewebstudio/Purifier) for sanitizing rich-text
+Independent Rust implementation of the behaviour of [`mews/purifier`](https://github.com/mewebstudio/Purifier) for sanitizing rich-text
 HTML in Laravel for Rust. Community package, not affiliated with Laravel.
 
-**Status:** alpha (`v0.2.0`). Full PHP parity against `mews/purifier` 3.4.4,
+**Status:** alpha (`v0.2.1`). Full PHP parity against `mews/purifier` 3.4.4,
 with fuzz targets for HTML, CSS, and URI handling.
 
 ## Quick start
@@ -78,7 +78,7 @@ See the [guide](docs/index.md).
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-25 tests · 87 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+27 tests · 87 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
@@ -104,7 +104,7 @@ Compatibility reference: [mews/purifier](https://github.com/mewebstudio/Purifier
 
 ## Provenance
 
-This is an independent MIT implementation written from public specifications and observed behaviour.
+This is an independent implementation under the MIT license, written from public specifications and observed behaviour.
 It contains no code from either mews/purifier or ezyang/htmlpurifier. The spec and PHP-generated
 fixtures record behaviour for synthetic inputs. The Rust implementer works from those records and
 public standards without reading the upstream source or tests.

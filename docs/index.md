@@ -1,6 +1,6 @@
 # laravel-rust-purifier guide
 
-Sanitize untrusted rich-text HTML fragments in pure Rust with allowlist profiles, CSS and URI filtering, and Laravel for Rust service integration.
+Independent Rust implementation of the behaviour of [`mews/purifier`](https://github.com/mewebstudio/Purifier) for sanitizing untrusted rich-text HTML. It provides allowlist profiles, CSS and URI filtering, and Laravel for Rust service integration.
 
 Use `laravel-rust-purifier` in a Laravel for Rust application for `PurifierServiceProvider`, async `clean()` helpers and model cast wrappers, or depend on `laravel-rust-purifier-core` directly when you do not need a web framework.
 

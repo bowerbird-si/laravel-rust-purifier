@@ -1,7 +1,7 @@
 laravel-rust-purifier
 Copyright (c) 2026 Bowerbird SI. MIT License (see LICENSE).
 
-This is an independent MIT implementation based on public specifications and observed behaviour.
+This is an independent implementation under the MIT license, based on public specifications and observed behaviour.
 It contains no source code from mews/purifier (MIT) or its PHP engine, ezyang/htmlpurifier
 (LGPL-2.1-or-later). The upstream wrapper's MIT notice follows.
 

@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-purifier"
-description = "Rust port of mews/purifier: HTML sanitization for Laravel for Rust. Community package, not affiliated with Laravel."
+description = "Independent Rust implementation of the behaviour of mews/purifier for HTML sanitization. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-purifier"
 readme = "README.md"
 keywords = ["laravel", "purifier", "mews"]
@@ -16,7 +16,7 @@ authors.workspace = true
 
 [dependencies]
 laravel-rust.workspace = true
-laravel-rust-purifier-core = { version = "0.2.0", path = "../core" }
+laravel-rust-purifier-core = { version = "0.2.1", path = "../core" }
 serde_json.workspace = true
 
 [dev-dependencies]

@@ -1,8 +1,8 @@
 # laravel-rust-purifier
 
-Rust port of mews/purifier: HTML sanitization for Laravel for Rust. Community package, not affiliated with Laravel.
+Independent Rust implementation of the behaviour of mews/purifier for HTML sanitization. Community package, not affiliated with Laravel.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/23086d6ac61598f9590b1d93d0cfd0ee86e18a1d/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/8b416dfc6a2a946a566c0adb7120f54e441435e9/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 

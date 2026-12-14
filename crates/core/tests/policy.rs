@@ -1,12 +1,32 @@
 //! Native policy boundaries and stable HTML body serialization.
 
-use laravel_rust_purifier_core::{Policy, PolicySelector, Purifier, PurifierConfig, PurifierError};
+use laravel_rust_purifier_core::{
+    DirectiveMap, Policy, PolicySelector, Purifier, PurifierConfig, PurifierError,
+};
 use serde_json::{Value, json};
 
 type Test = Result<(), PurifierError>;
 
 fn inline(value: Value) -> Option<PolicySelector> {
     value.as_object().cloned().map(PolicySelector::Inline)
+}
+
+#[test]
+fn looks_up_configured_profiles_by_exact_nonempty_name() -> Test {
+    let config = PurifierConfig::default()
+        .with_profile("wiki", DirectiveMap::new())
+        .with_profile("youtube", DirectiveMap::new())
+        .with_profile("", DirectiveMap::new());
+    let purifier = Purifier::new(Some(config))?;
+
+    assert!(purifier.has_profile("default"));
+    assert!(purifier.has_profile("test"));
+    assert!(purifier.has_profile("youtube"));
+    assert!(purifier.has_profile("wiki"));
+    assert!(!purifier.has_profile("Wiki"));
+    assert!(!purifier.has_profile("unknown"));
+    assert!(!purifier.has_profile(""));
+    Ok(())
 }
 
 #[test]

@@ -1872,7 +1872,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-purifier"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "laravel-rust",
  "laravel-rust-purifier-core",
@@ -1882,7 +1882,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-purifier-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "cssparser",
  "encoding_rs",

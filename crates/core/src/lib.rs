@@ -105,6 +105,21 @@ impl Purifier {
         })
     }
 
+    /// Check whether a nonempty name is present in PHP's `settings` profile map.
+    ///
+    /// The lookup is case-sensitive and does not resolve a fallback policy.
+    ///
+    /// ```
+    /// use laravel_rust_purifier_core::{Purifier, PurifierConfig};
+    /// let purifier = Purifier::new(Some(PurifierConfig::default()))?;
+    /// assert!(purifier.has_profile("youtube"));
+    /// assert!(!purifier.has_profile("unknown"));
+    /// # Ok::<(), laravel_rust_purifier_core::PurifierError>(())
+    /// ```
+    pub fn has_profile(&self, name: &str) -> bool {
+        !name.is_empty() && self.profiles.contains_key(name)
+    }
+
     /// Access the application's default policy, like PHP's `getInstance`.
     pub fn default_policy(&self) -> &Policy {
         &self.default

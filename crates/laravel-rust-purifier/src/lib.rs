@@ -1,4 +1,4 @@
-//! Rust port of mews/purifier, with application-scoped HTML purification for Laravel for Rust.
+//! Independent Rust implementation of the behaviour of mews/purifier, with application-scoped HTML purification for Laravel for Rust.
 //!
 //! ```
 //! use laravel::{Application, foundation::ApplicationBuilder};
@@ -44,6 +44,19 @@ impl Purifier {
     /// The stable underlying sanitizer, like PHP's getInstance.
     pub fn get_instance(&self) -> &CorePurifier {
         &self.0
+    }
+
+    /// Check whether a nonempty name is present in PHP's `settings` profile map.
+    ///
+    /// ```
+    /// use laravel_rust_purifier::{Purifier, PurifierConfig};
+    /// let purifier = Purifier::new(Some(PurifierConfig::default()))?;
+    /// assert!(purifier.has_profile("default"));
+    /// assert!(!purifier.has_profile(""));
+    /// # Ok::<(), laravel_rust_purifier::PurifierError>(())
+    /// ```
+    pub fn has_profile(&self, name: &str) -> bool {
+        self.0.has_profile(name)
     }
 
     /// PHP's scalar Purifier::clean entry point.
