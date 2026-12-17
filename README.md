@@ -14,7 +14,7 @@ with fuzz targets for HTML, CSS, and URI handling.
 
 ```toml
 [dependencies]
-laravel-rust-purifier = "0.2"
+laravel-rust-purifier = "0.3"
 ```
 
 ```rust
@@ -74,7 +74,7 @@ See the [guide](docs/index.md).
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
 | `laravel-rust-purifier-core` | none | — | — | 1.99 |
-| `laravel-rust-purifier` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-purifier` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
@@ -84,6 +84,7 @@ See the [guide](docs/index.md).
 <!-- kit:related -->
 ## Related packages
 
+- [`laravel-go-purifier`](https://github.com/bowerbird-si/laravel-go-purifier): the Go version of this package.
 - [`laravel-rust-pdf`](https://github.com/bowerbird-si/laravel-rust-pdf): render sanitized rich HTML pages into PDF 1.7 documents.
 - [`laravel-rust-image`](https://github.com/bowerbird-si/laravel-rust-image) ([docs](https://oss.bowerbird.si/image/)): image resizing and encoding alongside HTML sanitization in CMS flows.
 - [`oxblade-filters`](https://github.com/bowerbird-si/oxblade-filters): pipe filters inside Blade echoes for view output formatting.
