@@ -162,6 +162,9 @@ impl Purifier {
         };
         let cleaned = self.clean(&decoded, select)?;
         if let Some(encoded) = encode_exact(self.encoding, &cleaned) {
+            if encoded.len() > max_bytes {
+                return Err(PurifierError::ResourceLimit);
+            }
             return Ok(encoded.into_owned());
         }
 
@@ -186,6 +189,9 @@ impl Purifier {
         let encoded = encode_exact(self.encoding, &escaped)
             .map(Cow::into_owned)
             .ok_or(PurifierError::UnrepresentableOutput)?;
+        if encoded.len() > max_bytes {
+            return Err(PurifierError::ResourceLimit);
+        }
         let reparsed = self
             .encoding
             .decode_without_bom_handling_and_without_replacement(&encoded)

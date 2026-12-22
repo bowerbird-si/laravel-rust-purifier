@@ -7,7 +7,7 @@
 Independent Rust implementation of the behaviour of [`mews/purifier`](https://github.com/mewebstudio/Purifier) for sanitizing rich-text
 HTML in Laravel for Rust. Community package, not affiliated with Laravel.
 
-**Status:** alpha (`v0.2.1`). Full PHP parity against `mews/purifier` 3.4.4,
+**Status:** alpha (`v0.3.1`). Full PHP parity against `mews/purifier` 3.4.4,
 with fuzz targets for HTML, CSS, and URI handling.
 
 ## Quick start

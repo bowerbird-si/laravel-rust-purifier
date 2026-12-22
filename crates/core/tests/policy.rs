@@ -314,6 +314,19 @@ fn resource_limits_defaults_and_validation() -> Test {
     assert_eq!(default_purifier.resource_limits(), defaults);
     assert_eq!(default_purifier.default_policy().resource_limits(), defaults);
 
+    let ceilings = defaults
+        .with_max_bytes(64 * 1024 * 1024)
+        .with_max_nodes(1_048_576)
+        .with_max_markup(1_048_576)
+        .with_max_tag_attrs(4_096)
+        .with_max_total_attrs(1_048_576)
+        .with_max_depth(512);
+    let max_purifier = Purifier::new(Some(PurifierConfig::default().with_resource_limits(ceilings)))?;
+    assert_eq!(max_purifier.resource_limits(), ceilings);
+    assert_eq!(max_purifier.default_policy().resource_limits(), ceilings);
+    let max_policy = Policy::from_directives(&DirectiveMap::new())?.with_resource_limits(ceilings)?;
+    assert_eq!(max_policy.resource_limits(), ceilings);
+
     let invalid_cases = [
         defaults.with_max_bytes(0),
         defaults.with_max_bytes(64 * 1024 * 1024 + 1),
@@ -472,6 +485,30 @@ fn tightened_resource_limits_apply_to_all_entry_points_and_minimal_bounds() -> T
         b"<p>&#202;&#772;&#202;&#772;</p>"
     );
 
+    // Final encoded byte cap catches encodings like GB18030 that can expand
+    // a UTF-8 character (U+0100 is 2 bytes in UTF-8, 4 bytes in GB18030).
+    let (gb_input, _, failed) = encoding_rs::GB18030.encode("ĀĀĀĀ");
+    assert!(!failed);
+    assert_eq!(gb_input.len(), 16);
+    // Decoded UTF-8 is 8 B, cleaned "<p>ĀĀĀĀ</p>" is 15 B, but GB18030 encoded output is 23 B.
+    let gb_tight = Purifier::new(Some(
+        PurifierConfig::default()
+            .with_encoding("GB18030")
+            .with_resource_limits(ResourceLimits::default().with_max_bytes(20)),
+    ))?;
+    assert_eq!(
+        gb_tight.clean_bytes(&gb_input, None),
+        Err(PurifierError::ResourceLimit)
+    );
+    let gb_fit = Purifier::new(Some(
+        PurifierConfig::default()
+            .with_encoding("GB18030")
+            .with_resource_limits(ResourceLimits::default().with_max_bytes(23)),
+    ))?;
+    let gb_cleaned = gb_fit.clean_bytes(&gb_input, None)?;
+    assert_eq!(gb_cleaned.len(), 23);
+    assert_eq!(gb_fit.clean_bytes(&gb_cleaned, None)?, gb_cleaned);
+
     // 2. Standalone Policy::with_resource_limits enforces tightened limits.
     let policy = Policy::from_directives(&DirectiveMap::new())?
         .with_resource_limits(ResourceLimits::default().with_max_bytes(16))?;
@@ -538,7 +575,34 @@ fn tightened_resource_limits_apply_to_all_entry_points_and_minimal_bounds() -> T
         json!([[["<p>Oak</p>"]]])
     );
 
-    // 4. Minimal limit value of 1 must fail closed cleanly without panicking.
+    // 4. Verify the max_depth ceiling (512) safely handles both recursive JSON
+    // clean_value and nested HTML without overflowing the stack.
+    let max_depth_purifier = Purifier::new(Some(
+        PurifierConfig::default().with_resource_limits(ResourceLimits::default().with_max_depth(512)),
+    ))?;
+    let mut at_ceiling = json!("Oak");
+    let mut expected_at_ceiling = json!("<p>Oak</p>");
+    for _ in 0..512 {
+        at_ceiling = json!([at_ceiling]);
+        expected_at_ceiling = json!([expected_at_ceiling]);
+    }
+    assert_eq!(
+        max_depth_purifier.clean_value(&at_ceiling, None)?,
+        expected_at_ceiling
+    );
+    assert_eq!(
+        max_depth_purifier.clean_value(&json!([at_ceiling]), None),
+        Err(PurifierError::ResourceLimit)
+    );
+    let html_at_ceiling = format!("{}Oak{}", "<div>".repeat(510), "</div>".repeat(510));
+    assert_eq!(max_depth_purifier.clean(&html_at_ceiling, None)?, html_at_ceiling);
+    let html_past_ceiling = format!("{}Oak{}", "<div>".repeat(511), "</div>".repeat(511));
+    assert_eq!(
+        max_depth_purifier.clean(&html_past_ceiling, None),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    // 5. Minimal limit value of 1 must fail closed cleanly without panicking.
     let minimal = ResourceLimits::default()
         .with_max_bytes(1)
         .with_max_nodes(1)
