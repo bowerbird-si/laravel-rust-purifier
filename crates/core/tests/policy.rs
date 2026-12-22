@@ -1,7 +1,7 @@
 //! Native policy boundaries and stable HTML body serialization.
 
 use laravel_rust_purifier_core::{
-    DirectiveMap, Policy, PolicySelector, Purifier, PurifierConfig, PurifierError,
+    DirectiveMap, Policy, PolicySelector, Purifier, PurifierConfig, PurifierError, ResourceLimits,
 };
 use serde_json::{Value, json};
 
@@ -297,5 +297,257 @@ fn clean_bytes_rejects_unrepresentable_raw_text_in_allowed_iframe() -> Test {
         service.clean_bytes(iframe_input, youtube.as_ref()),
         Err(PurifierError::UnrepresentableOutput)
     ));
+    Ok(())
+}
+
+#[test]
+fn resource_limits_defaults_and_validation() -> Test {
+    let defaults = ResourceLimits::default();
+    assert_eq!(defaults.max_bytes(), 1024 * 1024);
+    assert_eq!(defaults.max_nodes(), 8_192);
+    assert_eq!(defaults.max_markup(), 8_192);
+    assert_eq!(defaults.max_tag_attrs(), 128);
+    assert_eq!(defaults.max_total_attrs(), 8_192);
+    assert_eq!(defaults.max_depth(), 128);
+
+    let default_purifier = Purifier::new(Some(PurifierConfig::default()))?;
+    assert_eq!(default_purifier.resource_limits(), defaults);
+    assert_eq!(default_purifier.default_policy().resource_limits(), defaults);
+
+    let invalid_cases = [
+        defaults.with_max_bytes(0),
+        defaults.with_max_bytes(64 * 1024 * 1024 + 1),
+        defaults.with_max_nodes(0),
+        defaults.with_max_nodes(1_048_576 + 1),
+        defaults.with_max_markup(0),
+        defaults.with_max_markup(1_048_576 + 1),
+        defaults.with_max_tag_attrs(0),
+        defaults.with_max_tag_attrs(4_096 + 1),
+        defaults.with_max_total_attrs(0),
+        defaults.with_max_total_attrs(1_048_576 + 1),
+        defaults.with_max_depth(0),
+        defaults.with_max_depth(512 + 1),
+    ];
+    for limits in invalid_cases {
+        let config = PurifierConfig::default().with_resource_limits(limits);
+        assert_eq!(
+            Purifier::new(Some(config)).err(),
+            Some(PurifierError::InvalidSetting("resource_limits".into())),
+            "Purifier::new should reject {limits:?}"
+        );
+        let standalone = Policy::from_directives(&DirectiveMap::new())?;
+        assert_eq!(
+            standalone.with_resource_limits(limits).err(),
+            Some(PurifierError::InvalidSetting("resource_limits".into())),
+            "Policy::with_resource_limits should reject {limits:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn raised_resource_limits_handle_large_documents_and_tables() -> Test {
+    let default_purifier = Purifier::new(Some(PurifierConfig::default()))?;
+
+    // Large table past the default 8,192 node and markup budgets.
+    let mut table = String::from("<table>");
+    for row in 0..1_200 {
+        table.push_str("<tr>");
+        for col in 0..4 {
+            table.push_str(&format!("<td title=\"c{col}\" class=\"cell\">R{row}C{col}</td>"));
+        }
+        table.push_str("</tr>");
+    }
+    table.push_str("</table><script>alert(1)</script>");
+    let wiki_policy = inline(json!({
+        "HTML.Allowed": "table,tr,td[class|title],p"
+    }));
+    assert_eq!(
+        default_purifier.clean(&table, wiki_policy.as_ref()),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    // Payload past the default 1 MiB byte budget.
+    let over_one_mib = format!("<p>{}</p><script>bad()</script>", "a".repeat(1024 * 1024 + 512));
+    assert_eq!(
+        default_purifier.clean(&over_one_mib, wiki_policy.as_ref()),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    let limits = ResourceLimits::default()
+        .with_max_bytes(2 * 1024 * 1024)
+        .with_max_nodes(32_768)
+        .with_max_markup(32_768)
+        .with_max_total_attrs(32_768);
+    let large_purifier = Purifier::new(Some(PurifierConfig::default().with_resource_limits(limits)))?;
+    assert_eq!(large_purifier.resource_limits(), limits);
+
+    let cleaned_table = large_purifier.clean(&table, wiki_policy.as_ref())?;
+    assert!(cleaned_table.starts_with("<table><tr><td "));
+    assert!(cleaned_table.contains("R1199C3"));
+    assert!(!cleaned_table.contains("<script"));
+    assert_eq!(
+        large_purifier.clean(&cleaned_table, wiki_policy.as_ref())?,
+        cleaned_table
+    );
+
+    let cleaned_large = large_purifier.clean(&over_one_mib, wiki_policy.as_ref())?;
+    assert_eq!(cleaned_large.len(), 1024 * 1024 + 512 + 7);
+    assert!(!cleaned_large.contains("<script"));
+    assert_eq!(
+        large_purifier.clean(&cleaned_large, wiki_policy.as_ref())?,
+        cleaned_large
+    );
+    assert_eq!(
+        large_purifier.clean_bytes(over_one_mib.as_bytes(), wiki_policy.as_ref())?,
+        cleaned_large.as_bytes()
+    );
+
+    // Raised budget still enforces its new ceiling fail-closed.
+    let over_two_mib = format!("<p>{}</p>", "a".repeat(2 * 1024 * 1024));
+    assert_eq!(
+        large_purifier.clean(&over_two_mib, wiki_policy.as_ref()),
+        Err(PurifierError::ResourceLimit)
+    );
+    Ok(())
+}
+
+#[test]
+fn tightened_resource_limits_apply_to_all_entry_points_and_minimal_bounds() -> Test {
+    // 1. Tightened max_bytes applies to clean, clean_bytes (input and escaped output),
+    // clean_value, clean_with_hook, and standalone Policy.
+    let byte_limits = ResourceLimits::default().with_max_bytes(32);
+    let purifier = Purifier::new(Some(
+        PurifierConfig::default()
+            .with_finalize(false)
+            .with_resource_limits(byte_limits),
+    ))?;
+    assert_eq!(purifier.clean("<b>Oak</b>", None)?, "<p><b>Oak</b></p>");
+    assert_eq!(
+        purifier.clean(&"x".repeat(33), None),
+        Err(PurifierError::ResourceLimit)
+    );
+    // Input fits (28 bytes), but AutoParagraph adds "<p>...</p>" (35 bytes > 32).
+    assert_eq!(
+        purifier.clean(&"x".repeat(28), None),
+        Err(PurifierError::ResourceLimit)
+    );
+    assert_eq!(
+        purifier.clean_bytes(&[b'x'; 33], None),
+        Err(PurifierError::ResourceLimit)
+    );
+    assert_eq!(
+        purifier.clean_value(&json!(["1234567890", "1234567890"]), None),
+        Err(PurifierError::ResourceLimit)
+    );
+    assert_eq!(
+        purifier.clean_with_hook(
+            &json!("12345678901234567890"),
+            Some(&PolicySelector::Default),
+            |ed| ed.set("AutoFormat.AutoParagraph", json!(false)),
+        ),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    // Legacy escaping byte cap uses the configured max_bytes too:
+    // Big5 0x88 0x62 decodes to 4 UTF-8 bytes (U+00CA U+0304) and escapes to 12 bytes (&#202;&#772;).
+    // Two sequences fit input (11 B) and cleaned UTF-8 (15 B), but escaped output is 31 B.
+    let big5_tight = Purifier::new(Some(
+        PurifierConfig::default()
+            .with_encoding("Big5")
+            .with_resource_limits(ResourceLimits::default().with_max_bytes(24)),
+    ))?;
+    let big5_input = b"<p>\x88\x62\x88\x62</p>";
+    assert_eq!(
+        big5_tight.clean_bytes(big5_input, None),
+        Err(PurifierError::ResourceLimit)
+    );
+    let big5_fit = Purifier::new(Some(
+        PurifierConfig::default()
+            .with_encoding("Big5")
+            .with_resource_limits(ResourceLimits::default().with_max_bytes(31)),
+    ))?;
+    assert_eq!(
+        big5_fit.clean_bytes(big5_input, None)?,
+        b"<p>&#202;&#772;&#202;&#772;</p>"
+    );
+
+    // 2. Standalone Policy::with_resource_limits enforces tightened limits.
+    let policy = Policy::from_directives(&DirectiveMap::new())?
+        .with_resource_limits(ResourceLimits::default().with_max_bytes(16))?;
+    assert_eq!(policy.clean("<b>Oak</b>")?, "<b>Oak</b>");
+    assert_eq!(policy.clean(&"x".repeat(17)), Err(PurifierError::ResourceLimit));
+
+    // 3. Individual limits: max_nodes, max_markup, max_tag_attrs, max_total_attrs, max_depth.
+    let node_limited = Purifier::new(Some(
+        PurifierConfig::default().with_resource_limits(ResourceLimits::default().with_max_nodes(6)),
+    ))?;
+    assert_eq!(node_limited.clean("Oak", None)?, "<p>Oak</p>");
+    assert_eq!(
+        node_limited.clean("<br>a<br>b<br>c", None),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    let markup_limited = Purifier::new(Some(
+        PurifierConfig::default().with_resource_limits(ResourceLimits::default().with_max_markup(4)),
+    ))?;
+    assert_eq!(markup_limited.clean("<b>Oak</b>", None)?, "<p><b>Oak</b></p>");
+    assert_eq!(
+        markup_limited.clean("<p><b><i>Oak</i></b></p>", None),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    let tag_attr_limited = Purifier::new(Some(
+        PurifierConfig::default().with_resource_limits(ResourceLimits::default().with_max_tag_attrs(2)),
+    ))?;
+    assert_eq!(
+        tag_attr_limited.clean(r#"<a href="/a" title="A">Oak</a>"#, None)?,
+        r#"<p><a href="/a" title="A">Oak</a></p>"#
+    );
+    assert_eq!(
+        tag_attr_limited.clean(r#"<a href="/a" title="A" data-x="1">Oak</a>"#, None),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    let total_attr_limited = Purifier::new(Some(
+        PurifierConfig::default().with_resource_limits(ResourceLimits::default().with_max_total_attrs(2)),
+    ))?;
+    assert_eq!(
+        total_attr_limited.clean(r#"<a href="/a">A</a><a href="/b">B</a>"#, None)?,
+        r#"<p><a href="/a">A</a><a href="/b">B</a></p>"#
+    );
+    assert_eq!(
+        total_attr_limited.clean(r#"<a href="/a" title="A">A</a><a href="/b">B</a>"#, None),
+        Err(PurifierError::ResourceLimit)
+    );
+
+    let depth_limited = Purifier::new(Some(
+        PurifierConfig::default().with_resource_limits(ResourceLimits::default().with_max_depth(3)),
+    ))?;
+    assert_eq!(depth_limited.clean("<p>Oak</p>", None)?, "<p>Oak</p>");
+    assert_eq!(
+        depth_limited.clean("<div><p>Oak</p></div>", None),
+        Err(PurifierError::ResourceLimit)
+    );
+    assert_eq!(
+        depth_limited.clean_value(&json!([[[["Oak"]]]]), None),
+        Err(PurifierError::ResourceLimit)
+    );
+    assert_eq!(
+        depth_limited.clean_value(&json!([[["Oak"]]]), None)?,
+        json!([[["<p>Oak</p>"]]])
+    );
+
+    // 4. Minimal limit value of 1 must fail closed cleanly without panicking.
+    let minimal = ResourceLimits::default()
+        .with_max_bytes(1)
+        .with_max_nodes(1)
+        .with_max_markup(1)
+        .with_max_tag_attrs(1)
+        .with_max_total_attrs(1)
+        .with_max_depth(1);
+    let min_purifier = Purifier::new(Some(PurifierConfig::default().with_resource_limits(minimal)))?;
+    assert_eq!(min_purifier.clean("", None), Err(PurifierError::ResourceLimit));
+    assert_eq!(min_purifier.clean("a", None), Err(PurifierError::ResourceLimit));
     Ok(())
 }

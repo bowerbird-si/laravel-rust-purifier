@@ -16,7 +16,7 @@ mod html;
 mod tree;
 mod uri;
 
-pub use config::{DirectiveMap, Policy, PolicyEditor, PolicySelector, PurifierConfig};
+pub use config::{DirectiveMap, Policy, PolicyEditor, PolicySelector, PurifierConfig, ResourceLimits};
 use encoding_rs::{Encoding, UTF_8};
 use serde_json::Value;
 use std::borrow::Cow;
@@ -63,9 +63,6 @@ impl fmt::Display for PurifierError {
 }
 
 impl std::error::Error for PurifierError {}
-
-pub(crate) const MAX_BYTES: usize = 1024 * 1024;
-pub(crate) const MAX_DEPTH: usize = 128;
 
 /// An immutable application-scoped purifier, equivalent to PHP's configured service.
 #[derive(Debug)]
@@ -125,6 +122,19 @@ impl Purifier {
         &self.default
     }
 
+    /// Inspect the active sanitizer resource limits configured on this instance.
+    /// PHP's `mews/purifier` has no equivalent method.
+    ///
+    /// ```
+    /// use laravel_rust_purifier_core::{Purifier, PurifierConfig, ResourceLimits};
+    /// let purifier = Purifier::new(Some(PurifierConfig::default()))?;
+    /// assert_eq!(purifier.resource_limits(), ResourceLimits::default());
+    /// # Ok::<(), laravel_rust_purifier_core::PurifierError>(())
+    /// ```
+    pub const fn resource_limits(&self) -> ResourceLimits {
+        self.config.resource_limits
+    }
+
     /// Clean a UTF-8 HTML fragment, like PHP's scalar `Purifier::clean`.
     pub fn clean(&self, input: &str, select: Option<&PolicySelector>) -> Result<String, PurifierError> {
         self.with_policy(select, |policy| policy.clean(input))
@@ -139,7 +149,8 @@ impl Purifier {
         input: &[u8],
         select: Option<&PolicySelector>,
     ) -> Result<Vec<u8>, PurifierError> {
-        if input.len() > MAX_BYTES {
+        let max_bytes = self.config.resource_limits.max_bytes();
+        if input.len() > max_bytes {
             return Err(PurifierError::ResourceLimit);
         }
         let decoded = if self.encoding == UTF_8 {
@@ -168,7 +179,7 @@ impl Purifier {
                 }
                 write!(escaped, "&#{};", u32::from(ch)).map_err(|_| PurifierError::UnrepresentableOutput)?;
             }
-            if escaped.len() > MAX_BYTES {
+            if escaped.len() > max_bytes {
                 return Err(PurifierError::ResourceLimit);
             }
         }
@@ -193,7 +204,7 @@ impl Purifier {
         select: Option<&PolicySelector>,
     ) -> Result<Value, PurifierError> {
         self.with_policy(select, |policy| {
-            let mut budget = MAX_BYTES;
+            let mut budget = policy.limits.max_bytes();
             clean_value(policy, input, self.config.ignore_non_strings, 0, &mut budget)
         })
     }
@@ -216,7 +227,7 @@ impl Purifier {
         let mut editor = PolicyEditor::new(self.directives(Some(select)).clone(), self.config.finalize);
         hook(&mut editor)?;
         let policy = self.config.compile(&editor.directives)?;
-        let mut budget = MAX_BYTES;
+        let mut budget = policy.limits.max_bytes();
         clean_value(&policy, input, self.config.ignore_non_strings, 0, &mut budget)
     }
 
@@ -257,7 +268,7 @@ fn clean_value(
     depth: usize,
     budget: &mut usize,
 ) -> Result<Value, PurifierError> {
-    if depth > MAX_DEPTH {
+    if depth > policy.limits.max_depth() {
         return Err(PurifierError::ResourceLimit);
     }
     debit(budget, 1)?;

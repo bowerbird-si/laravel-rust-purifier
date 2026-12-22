@@ -21,7 +21,7 @@ use serde_json::Value;
 
 pub use laravel_rust_purifier_core::Purifier as CorePurifier;
 pub use laravel_rust_purifier_core::{
-    DirectiveMap, Policy, PolicyEditor, PolicySelector, PurifierConfig, PurifierError,
+    DirectiveMap, Policy, PolicyEditor, PolicySelector, PurifierConfig, PurifierError, ResourceLimits,
 };
 
 /// PHP's Purifier service and facade equivalent.
@@ -44,6 +44,19 @@ impl Purifier {
     /// The stable underlying sanitizer, like PHP's getInstance.
     pub fn get_instance(&self) -> &CorePurifier {
         &self.0
+    }
+
+    /// Inspect the active sanitizer resource limits configured on this instance.
+    /// PHP's `mews/purifier` has no equivalent method.
+    ///
+    /// ```
+    /// use laravel_rust_purifier::{Purifier, PurifierConfig, ResourceLimits};
+    /// let purifier = Purifier::new(Some(PurifierConfig::default()))?;
+    /// assert_eq!(purifier.resource_limits(), ResourceLimits::default());
+    /// # Ok::<(), laravel_rust_purifier::PurifierError>(())
+    /// ```
+    pub const fn resource_limits(&self) -> ResourceLimits {
+        self.0.resource_limits()
     }
 
     /// Check whether a nonempty name is present in PHP's `settings` profile map.

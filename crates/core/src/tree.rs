@@ -1,4 +1,4 @@
-use crate::{MAX_BYTES, PurifierError, html::MAX_TAG_ATTRS};
+use crate::{PurifierError, ResourceLimits};
 use html5ever::tokenizer::{TagKind, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts};
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeBuilder, TreeBuilderOpts, TreeSink};
 use html5ever::{
@@ -7,9 +7,6 @@ use html5ever::{
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-
-const MAX_NODES: usize = 8192;
-const MAX_PAYLOAD_BYTES: usize = 2 * MAX_BYTES;
 
 #[derive(Debug)]
 pub(crate) struct Handle {
@@ -41,12 +38,14 @@ struct Arena {
     nodes: RefCell<Vec<Node>>,
     start: RefCell<Option<LocalName>>,
     document: Id,
+    max_nodes: usize,
+    max_tag_attrs: usize,
     payload_left: Cell<usize>,
     exceeded: Cell<bool>,
 }
 
 impl Arena {
-    fn new() -> Self {
+    fn new(limits: ResourceLimits) -> Self {
         let document = Rc::new(Handle {
             index: 0,
             name: name(""),
@@ -61,7 +60,9 @@ impl Arena {
             nodes: RefCell::new(vec![root]),
             start: RefCell::default(),
             document,
-            payload_left: Cell::new(MAX_PAYLOAD_BYTES),
+            max_nodes: limits.max_nodes(),
+            max_tag_attrs: limits.max_tag_attrs(),
+            payload_left: Cell::new(limits.max_bytes().saturating_mul(2)),
             exceeded: Cell::new(false),
         }
     }
@@ -88,7 +89,7 @@ impl Arena {
     }
 
     fn add(&self, nodes: &mut Vec<Node>, name: QualName, kind: Kind) -> Id {
-        if self.exceeded.get() || nodes.len() == MAX_NODES {
+        if self.exceeded.get() || nodes.len() >= self.max_nodes {
             self.exceeded.set(true);
             return Self::discarded(name);
         }
@@ -253,7 +254,7 @@ impl TreeSink for Arena {
         if let Kind::Element { attrs, .. } = &mut self.nodes.borrow_mut()[target.index].kind {
             for attr in new_attrs {
                 if !attrs.iter().any(|a| a.name == attr.name) {
-                    if attrs.len() == MAX_TAG_ATTRS {
+                    if attrs.len() >= self.max_tag_attrs {
                         self.exceeded.set(true);
                         return;
                     }
@@ -329,8 +330,8 @@ impl TokenSink for SourceTags {
     }
 }
 
-pub(crate) fn parse(input: &str) -> Result<Vec<Node>, PurifierError> {
-    let sink = Arena::new();
+pub(crate) fn parse(input: &str, limits: ResourceLimits) -> Result<Vec<Node>, PurifierError> {
+    let sink = Arena::new(limits);
     let context = html5ever::tree_builder::create_element(&sink, name("body"), Vec::new());
     let tree = TreeBuilder::new_for_fragment(sink, context, None, TreeBuilderOpts::default());
     let tokenizer = Tokenizer::new(SourceTags(tree), TokenizerOpts::default());
@@ -347,7 +348,7 @@ mod tests {
 
     #[test]
     fn text_byte_budget_applies_to_merging_and_stops_allocations() {
-        let arena = Arena::new();
+        let arena = Arena::new(ResourceLimits::default());
         arena.payload_left.set(3);
         arena.append(&arena.document, NodeOrText::AppendText("Oak".into()));
         arena.append(&arena.document, NodeOrText::AppendText("Elm".into()));
@@ -362,7 +363,7 @@ mod tests {
 
     #[test]
     fn attribute_byte_budget_applies_before_adding_element() {
-        let arena = Arena::new();
+        let arena = Arena::new(ResourceLimits::default());
         arena.payload_left.set(3);
         html5ever::tree_builder::create_element(
             &arena,

@@ -1,11 +1,8 @@
 use crate::config::{Constraint, valid_id};
-use crate::{MAX_BYTES, MAX_DEPTH, Policy, PurifierError, css, tree, uri};
+use crate::{Policy, PurifierError, ResourceLimits, css, tree, uri};
 use html5ever::ns;
 use std::collections::BTreeSet;
 
-const MAX_MARKUP: usize = 8192;
-pub(crate) const MAX_TAG_ATTRS: usize = 128;
-const MAX_TOTAL_ATTRS: usize = 8192;
 const MAX_PASSES: usize = 4;
 const VOID: &[&str] = &["area", "br", "col", "hr", "img", "source", "track", "wbr"];
 const BLOCK: &[&str] = &[
@@ -149,10 +146,11 @@ pub(crate) fn clean(policy: &Policy, input: &str) -> Result<String, PurifierErro
 }
 
 fn sanitize(policy: &Policy, input: &str) -> Result<String, PurifierError> {
-    if input.len() > MAX_BYTES || !within_token_budget(input) {
+    let limits = policy.limits;
+    if input.len() > limits.max_bytes() || !within_token_budget(input, limits) {
         return Err(PurifierError::ResourceLimit);
     }
-    let source = tree::parse(input)?;
+    let source = tree::parse(input, limits)?;
     let mut output = vec![Node::Element(Element {
         tag: String::new(),
         attrs: Vec::new(),
@@ -180,7 +178,7 @@ fn sanitize(policy: &Policy, input: &str) -> Result<String, PurifierError> {
                 depth,
             } => (source, target, depth),
         };
-        if depth > MAX_DEPTH {
+        if depth > limits.max_depth() {
             return Err(PurifierError::ResourceLimit);
         }
         let node = &source[source_id];
@@ -235,24 +233,28 @@ fn sanitize(policy: &Policy, input: &str) -> Result<String, PurifierError> {
     if policy.paragraph && policy.permits_element("p") {
         paragraphs(&mut output);
     }
-    serialize(&output, policy.bare_void)
+    serialize(&output, policy.bare_void, limits.max_bytes())
 }
 
 // Check every potential tag opener, even inside comments, quoted values, or
 // raw text. Those contexts can make a candidate spurious, but they cannot hide
 // a real opener. The shared scan budget bounds work on overlapping candidates.
-fn within_token_budget(input: &str) -> bool {
-    let (mut angles, mut attrs_left, mut scan_left) = (0, MAX_TOTAL_ATTRS, 4 * MAX_BYTES);
+fn within_token_budget(input: &str, limits: ResourceLimits) -> bool {
+    let (mut angles, mut attrs_left, mut scan_left) = (
+        0usize,
+        limits.max_total_attrs(),
+        limits.max_bytes().saturating_mul(4),
+    );
     let bytes = input.as_bytes();
     for (offset, _) in bytes.iter().enumerate().filter(|&(_, byte)| *byte == b'<') {
         angles += 1;
-        if angles > MAX_MARKUP {
+        if angles > limits.max_markup() {
             return false;
         }
         let tail = &bytes[offset + 1..];
         let tail = tail.strip_prefix(b"/").unwrap_or(tail);
         if tail.first().is_some_and(u8::is_ascii_alphabetic)
-            && !within_tag_budget(tail, &mut attrs_left, &mut scan_left)
+            && !within_tag_budget(tail, limits.max_tag_attrs(), &mut attrs_left, &mut scan_left)
         {
             return false;
         }
@@ -260,7 +262,12 @@ fn within_token_budget(input: &str) -> bool {
     true
 }
 
-fn within_tag_budget(tag: &[u8], attrs_left: &mut usize, scan_left: &mut usize) -> bool {
+fn within_tag_budget(
+    tag: &[u8],
+    max_tag_attrs: usize,
+    attrs_left: &mut usize,
+    scan_left: &mut usize,
+) -> bool {
     enum State {
         TagName,
         BeforeAttr,
@@ -294,7 +301,7 @@ fn within_tag_budget(tag: &[u8], attrs_left: &mut usize, scan_left: &mut usize) 
             AfterAttr | AttrName if byte == b'=' => BeforeValue,
             BeforeAttr | AfterAttr => {
                 attr_count += 1;
-                if attr_count > MAX_TAG_ATTRS || *attrs_left == 0 {
+                if attr_count > max_tag_attrs || *attrs_left == 0 {
                     return false;
                 }
                 *attrs_left -= 1;
@@ -641,7 +648,7 @@ fn flush(nodes: &mut Vec<Node>, output: &mut Vec<usize>, run: &mut Vec<usize>) {
     }
 }
 
-fn serialize(nodes: &[Node], bare_void: bool) -> Result<String, PurifierError> {
+fn serialize(nodes: &[Node], bare_void: bool, max_bytes: usize) -> Result<String, PurifierError> {
     let mut output = String::new();
     let mut walk = vec![(0, false)];
     while let Some((index, closing)) = walk.pop() {
@@ -680,7 +687,7 @@ fn serialize(nodes: &[Node], bare_void: bool) -> Result<String, PurifierError> {
                 }
             }
         }
-        if output.len() > MAX_BYTES {
+        if output.len() > max_bytes {
             return Err(PurifierError::ResourceLimit);
         }
     }

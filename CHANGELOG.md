@@ -6,6 +6,16 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-22
+
+### Added
+
+- `ResourceLimits` (re-exported from both `laravel-rust-purifier-core` and `laravel-rust-purifier`)
+  with builder methods and getters for explicit sanitizer budgets (`max_bytes`, `max_nodes`,
+  `max_markup`, `max_tag_attrs`, `max_total_attrs`, and `max_depth`). Defaults are unchanged.
+- `PurifierConfig::with_resource_limits` and `PurifierConfig::resource_limits`,
+  `Policy::with_resource_limits` and `Policy::resource_limits`, and `Purifier::resource_limits`.
+
 ## [0.3.0] - 2026-12-17
 
 Requires `laravel-rust` 0.4 (was 0.3).

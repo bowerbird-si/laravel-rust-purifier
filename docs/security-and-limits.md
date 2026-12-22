@@ -15,15 +15,35 @@ Do not interpolate purified output raw into:
 
 ## Resource budgets and fail-closed handling
 
-Every sanitization pass enforces fixed bounds to prevent memory exhaustion, stack overflows and parser abuse:
+Every sanitization pass enforces explicit bounds to prevent memory exhaustion, stack overflows and parser abuse. Defaults remain conservative and can be adjusted per instance with `ResourceLimits`:
 
-| Budget | Limit | Error returned |
-| --- | --- | --- |
-| Fragment / payload bytes | 1 MiB (`1_048_576` bytes) across input, output, and `clean_value` keys/leaves | `PurifierError::ResourceLimit` |
-| Nesting depth | 128 levels (HTML element tree and `clean_value` JSON nesting) | `PurifierError::ResourceLimit` |
-| Tree nodes and attributes | Bounded node count and per-tag / total attribute caps | `PurifierError::ResourceLimit` |
-| Serialization stability | Re-parse stability check across passes | `PurifierError::UnstableFragment` |
-| Iframe regex size | Anchored pattern <= 4,096 bytes, bounded regex & DFA size | `PurifierError::InvalidIframePattern` |
+| Budget | Default | Ceiling | Scope | Error returned |
+| --- | --- | --- | --- | --- |
+| Fragment / payload bytes (`max_bytes`) | 1 MiB (`1_048_576`) | 64 MiB (`67_108_864`) | Input, output, legacy escaping, and `clean_value` keys/leaves | `PurifierError::ResourceLimit` |
+| Parse-tree nodes (`max_nodes`) | `8_192` | `1_048_576` | HTML5 fragment arena nodes | `PurifierError::ResourceLimit` |
+| Markup openers (`max_markup`) | `8_192` | `1_048_576` | Potential `<` tag openers scanned per pass | `PurifierError::ResourceLimit` |
+| Per-tag attributes (`max_tag_attrs`) | `128` | `4_096` | Attributes on any single HTML tag | `PurifierError::ResourceLimit` |
+| Total attributes (`max_total_attrs`) | `8_192` | `1_048_576` | Total attributes scanned across a fragment | `PurifierError::ResourceLimit` |
+| Nesting depth (`max_depth`) | `128` | `512` | HTML element tree and `clean_value` JSON nesting | `PurifierError::ResourceLimit` |
+| Serialization stability | 4 passes | fixed | Re-parse stability check across passes | `PurifierError::UnstableFragment` |
+| Iframe regex size | 4,096 bytes | fixed | Anchored pattern, bounded regex & DFA size | `PurifierError::InvalidIframePattern` |
+
+To raise or tighten budgets for a specific workload (such as long wiki documents with large tables), attach a `ResourceLimits` value to `PurifierConfig` or a standalone `Policy`:
+
+```rust
+use laravel_rust_purifier::{Purifier, PurifierConfig, ResourceLimits};
+
+let limits = ResourceLimits::default()
+    .with_max_bytes(2 * 1024 * 1024)
+    .with_max_nodes(65_536)
+    .with_max_markup(65_536)
+    .with_max_total_attrs(65_536);
+
+let config = PurifierConfig::default().with_resource_limits(limits);
+let purifier = Purifier::new(Some(config))?;
+```
+
+Any zero limit or value above its hard safety ceiling is rejected at construction time with `PurifierError::InvalidSetting("resource_limits")`.
 
 Never fall back to displaying raw unsanitized input when `clean` returns an error. Reject the submission (HTTP 422) or render an error placeholder.
 

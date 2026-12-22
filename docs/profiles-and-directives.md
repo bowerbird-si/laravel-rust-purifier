@@ -32,6 +32,7 @@ Use builder methods on `PurifierConfig::default()` when adjusting options withou
 - `config.with_encoding("Shift_JIS")` — sets the encoding label used by `clean_bytes`.
 - `config.with_finalize(false)` — permits per-call edits inside `clean_with_hook`.
 - `config.with_ignore_non_strings(true)` — keeps numbers, booleans and `null` unchanged in `clean_value`.
+- `config.with_resource_limits(limits)` — sets an explicit `ResourceLimits` budget (validated by `Purifier::new`; defaults are unchanged).
 
 Use `PurifierConfig::from_settings(Some(&json_value))` to load a PHP-shaped `purifier` configuration object (`encoding`, `finalize`, `ignoreNonStrings`, optional legacy `cachePath`/`cacheFileMode`, and `settings`). Supplying `settings` replaces all packaged profiles and custom definitions, so define `"default"` inside `settings` if you still want a curated default profile.
 

@@ -3,6 +3,159 @@ use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(crate) const DEFAULT_MAX_BYTES: usize = 1024 * 1024;
+pub(crate) const DEFAULT_MAX_NODES: usize = 8192;
+pub(crate) const DEFAULT_MAX_MARKUP: usize = 8192;
+pub(crate) const DEFAULT_MAX_TAG_ATTRS: usize = 128;
+pub(crate) const DEFAULT_MAX_TOTAL_ATTRS: usize = 8192;
+pub(crate) const DEFAULT_MAX_DEPTH: usize = 128;
+
+const MAX_BYTES_CEILING: usize = 64 * 1024 * 1024;
+const MAX_NODES_CEILING: usize = 1_048_576;
+const MAX_MARKUP_CEILING: usize = 1_048_576;
+const MAX_TAG_ATTRS_CEILING: usize = 4_096;
+const MAX_TOTAL_ATTRS_CEILING: usize = 1_048_576;
+const MAX_DEPTH_CEILING: usize = 512;
+
+/// Explicit resource budgets for HTML sanitization and nested-value cleaning.
+///
+/// PHP's `mews/purifier` has no equivalent setting; this native configuration
+/// keeps safe defaults (`1 MiB` bytes, `8,192` tree nodes, `8,192` markup
+/// openers, `128` attributes per tag, `8,192` total attributes, and `128`
+/// nesting depth) while allowing applications to raise or tighten budgets
+/// explicitly. Every limit must be at least `1` and no higher than its hard
+/// safety ceiling (`64 MiB` bytes, `1,048,576` nodes, markup openers, or total
+/// attributes, `4,096` attributes per tag, and `512` nesting depth).
+///
+/// ```
+/// use laravel_rust_purifier_core::{Purifier, PurifierConfig, ResourceLimits};
+/// let limits = ResourceLimits::default()
+///     .with_max_bytes(2 * 1024 * 1024)
+///     .with_max_nodes(32_768)
+///     .with_max_markup(32_768)
+///     .with_max_total_attrs(32_768);
+/// let purifier = Purifier::new(Some(PurifierConfig::default().with_resource_limits(limits)))?;
+/// assert_eq!(purifier.resource_limits().max_bytes(), 2 * 1024 * 1024);
+/// # Ok::<(), laravel_rust_purifier_core::PurifierError>(())
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct ResourceLimits {
+    max_bytes: usize,
+    max_nodes: usize,
+    max_markup: usize,
+    max_tag_attrs: usize,
+    max_total_attrs: usize,
+    max_depth: usize,
+}
+
+impl Default for ResourceLimits {
+    fn default() -> Self {
+        Self {
+            max_bytes: DEFAULT_MAX_BYTES,
+            max_nodes: DEFAULT_MAX_NODES,
+            max_markup: DEFAULT_MAX_MARKUP,
+            max_tag_attrs: DEFAULT_MAX_TAG_ATTRS,
+            max_total_attrs: DEFAULT_MAX_TOTAL_ATTRS,
+            max_depth: DEFAULT_MAX_DEPTH,
+        }
+    }
+}
+
+impl ResourceLimits {
+    /// Set the maximum byte budget for fragment input, output, legacy escaping,
+    /// and `clean_value` traversal. Must be between `1` and `64 MiB`.
+    #[must_use]
+    pub fn with_max_bytes(mut self, bytes: usize) -> Self {
+        self.max_bytes = bytes;
+        self
+    }
+
+    /// Set the maximum number of HTML5 parse-tree nodes. Must be between `1`
+    /// and `1,048,576`.
+    #[must_use]
+    pub fn with_max_nodes(mut self, nodes: usize) -> Self {
+        self.max_nodes = nodes;
+        self
+    }
+
+    /// Set the maximum number of potential HTML markup openers (`<`) scanned
+    /// per pass. Must be between `1` and `1,048,576`.
+    #[must_use]
+    pub fn with_max_markup(mut self, markup: usize) -> Self {
+        self.max_markup = markup;
+        self
+    }
+
+    /// Set the maximum number of attributes permitted on a single HTML tag.
+    /// Must be between `1` and `4,096`.
+    #[must_use]
+    pub fn with_max_tag_attrs(mut self, attrs: usize) -> Self {
+        self.max_tag_attrs = attrs;
+        self
+    }
+
+    /// Set the maximum total number of attributes permitted across a fragment.
+    /// Must be between `1` and `1,048,576`.
+    #[must_use]
+    pub fn with_max_total_attrs(mut self, attrs: usize) -> Self {
+        self.max_total_attrs = attrs;
+        self
+    }
+
+    /// Set the maximum element nesting depth and `clean_value` recursion depth.
+    /// Must be between `1` and `512`.
+    #[must_use]
+    pub fn with_max_depth(mut self, depth: usize) -> Self {
+        self.max_depth = depth;
+        self
+    }
+
+    /// Maximum byte budget for input, output, and `clean_value` traversal.
+    pub const fn max_bytes(&self) -> usize {
+        self.max_bytes
+    }
+
+    /// Maximum number of HTML5 parse-tree nodes.
+    pub const fn max_nodes(&self) -> usize {
+        self.max_nodes
+    }
+
+    /// Maximum number of potential HTML markup openers (`<`) scanned per pass.
+    pub const fn max_markup(&self) -> usize {
+        self.max_markup
+    }
+
+    /// Maximum number of attributes on a single HTML tag.
+    pub const fn max_tag_attrs(&self) -> usize {
+        self.max_tag_attrs
+    }
+
+    /// Maximum total number of attributes across a fragment.
+    pub const fn max_total_attrs(&self) -> usize {
+        self.max_total_attrs
+    }
+
+    /// Maximum element nesting depth and `clean_value` recursion depth.
+    pub const fn max_depth(&self) -> usize {
+        self.max_depth
+    }
+
+    pub(crate) fn validate(&self) -> Result<(), PurifierError> {
+        let valid = (1..=MAX_BYTES_CEILING).contains(&self.max_bytes)
+            && (1..=MAX_NODES_CEILING).contains(&self.max_nodes)
+            && (1..=MAX_MARKUP_CEILING).contains(&self.max_markup)
+            && (1..=MAX_TAG_ATTRS_CEILING).contains(&self.max_tag_attrs)
+            && (1..=MAX_TOTAL_ATTRS_CEILING).contains(&self.max_total_attrs)
+            && (1..=MAX_DEPTH_CEILING).contains(&self.max_depth);
+        if valid {
+            Ok(())
+        } else {
+            Err(invalid("resource_limits"))
+        }
+    }
+}
+
 /// A map of trusted dotted PHP directive names to typed JSON values.
 pub type DirectiveMap = Map<String, Value>;
 
@@ -35,6 +188,7 @@ pub struct PurifierConfig {
     pub(crate) encoding: String,
     pub(crate) finalize: bool,
     pub(crate) ignore_non_strings: bool,
+    pub(crate) resource_limits: ResourceLimits,
     pub(crate) profiles: BTreeMap<String, DirectiveMap>,
     definitions: Definitions,
 }
@@ -57,6 +211,7 @@ impl Default for PurifierConfig {
             encoding: "UTF-8".into(),
             finalize: true,
             ignore_non_strings: false,
+            resource_limits: ResourceLimits::default(),
             profiles: [
                 ("default".into(), default),
                 ("test".into(), test),
@@ -103,6 +258,26 @@ impl PurifierConfig {
     pub fn with_profile(mut self, name: impl Into<String>, directives: DirectiveMap) -> Self {
         self.profiles.insert(name.into(), directives);
         self
+    }
+
+    /// Set explicit sanitizer resource limits. Validated when `Purifier::new`
+    /// compiles policies. PHP's `mews/purifier` has no equivalent option.
+    ///
+    /// ```
+    /// use laravel_rust_purifier_core::{PurifierConfig, ResourceLimits};
+    /// let config = PurifierConfig::default()
+    ///     .with_resource_limits(ResourceLimits::default().with_max_bytes(2 * 1024 * 1024));
+    /// assert_eq!(config.resource_limits().max_bytes(), 2 * 1024 * 1024);
+    /// ```
+    #[must_use]
+    pub fn with_resource_limits(mut self, limits: ResourceLimits) -> Self {
+        self.resource_limits = limits;
+        self
+    }
+
+    /// Inspect the configured sanitizer resource limits.
+    pub const fn resource_limits(&self) -> ResourceLimits {
+        self.resource_limits
     }
 
     /// Load the PHP `purifier` section with a top-level default merge.
@@ -154,7 +329,7 @@ impl PurifierConfig {
     }
 
     pub(crate) fn compile(&self, directives: &DirectiveMap) -> Result<Policy, PurifierError> {
-        Policy::compile(directives, self.definitions.clone())
+        Policy::compile(directives, self.definitions.clone(), self.resource_limits)
     }
 }
 
@@ -400,6 +575,7 @@ pub struct Policy {
     pub(crate) elements: Option<BTreeSet<String>>,
     pub(crate) attributes: Option<BTreeSet<String>>,
     pub(crate) definitions: Definitions,
+    pub(crate) limits: ResourceLimits,
     pub(crate) strict: bool,
     pub(crate) bare_void: bool,
     pub(crate) paragraph: bool,
@@ -433,11 +609,38 @@ impl Policy {
         html::clean(self, input)
     }
 
-    fn compile(directives: &DirectiveMap, definitions: Definitions) -> Result<Self, PurifierError> {
+    /// Inspect the active resource limits enforced by this policy.
+    pub const fn resource_limits(&self) -> ResourceLimits {
+        self.limits
+    }
+
+    /// Replace this policy's resource limits after validating them.
+    /// PHP's `mews/purifier` has no equivalent option.
+    ///
+    /// ```
+    /// use laravel_rust_purifier_core::{DirectiveMap, Policy, ResourceLimits};
+    /// let policy = Policy::from_directives(&DirectiveMap::new())?
+    ///     .with_resource_limits(ResourceLimits::default().with_max_bytes(2048))?;
+    /// assert_eq!(policy.resource_limits().max_bytes(), 2048);
+    /// # Ok::<(), laravel_rust_purifier_core::PurifierError>(())
+    /// ```
+    pub fn with_resource_limits(mut self, limits: ResourceLimits) -> Result<Self, PurifierError> {
+        limits.validate()?;
+        self.limits = limits;
+        Ok(self)
+    }
+
+    fn compile(
+        directives: &DirectiveMap,
+        definitions: Definitions,
+        limits: ResourceLimits,
+    ) -> Result<Self, PurifierError> {
+        limits.validate()?;
         let mut policy = Self {
             elements: None,
             attributes: None,
             definitions,
+            limits,
             strict: false,
             bare_void: false,
             paragraph: false,

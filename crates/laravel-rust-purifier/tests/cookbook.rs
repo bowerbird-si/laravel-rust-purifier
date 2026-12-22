@@ -3,7 +3,7 @@
 use laravel::Application;
 use laravel_rust_purifier::{
     CleanHtml, CleanHtmlInput, CleanHtmlOutput, DirectiveMap, PolicySelector, Purifier, PurifierConfig,
-    PurifierError, PurifierServiceProvider,
+    PurifierError, PurifierServiceProvider, ResourceLimits,
 };
 use serde_json::{Value, json};
 
@@ -210,5 +210,22 @@ async fn recipe_laravel_provider_casts_and_legacy_bytes() -> Result<(), Purifier
     let sjis = Purifier::new(Some(PurifierConfig::default().with_encoding("Shift_JIS")))?;
     let encoded = sjis.clean_bytes(b"<p>Note &#165; 100</p>", None)?;
     assert_eq!(encoded, b"<p>Note &#165; 100</p>");
+    Ok(())
+}
+
+#[test]
+fn recipe_custom_resource_limits_through_adapter() -> Result<(), PurifierError> {
+    let limits = ResourceLimits::default()
+        .with_max_bytes(2 * 1024 * 1024)
+        .with_max_nodes(32_768)
+        .with_max_markup(32_768)
+        .with_max_total_attrs(32_768);
+    let config = PurifierConfig::default().with_resource_limits(limits);
+    let purifier = Purifier::new(Some(config))?;
+
+    assert_eq!(purifier.resource_limits(), limits);
+    let big = format!("<p>{}</p>", "a".repeat(1024 * 1024 + 64));
+    let cleaned = purifier.clean(&big, None)?;
+    assert_eq!(cleaned, big);
     Ok(())
 }
