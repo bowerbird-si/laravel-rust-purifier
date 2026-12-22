@@ -1,20 +1,20 @@
 # laravel-rust-purifier
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-purifier/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-purifier/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-purifier?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-purifier) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-purifier?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-purifier) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2087%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-purifier/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-purifier/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-purifier?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-purifier) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-purifier?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-purifier) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2087%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Independent Rust implementation of the behaviour of [`mews/purifier`](https://github.com/mewebstudio/Purifier) for sanitizing rich-text
 HTML in Laravel for Rust. Community package, not affiliated with Laravel.
 
-**Status:** alpha (`v0.3.1`). Full PHP parity against `mews/purifier` 3.4.4,
+**Status:** alpha (`v0.4.0`). Full PHP parity against `mews/purifier` 3.4.4,
 with fuzz targets for HTML, CSS, and URI handling.
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-purifier = "0.3"
+laravel-rust-purifier = "0.4"
 ```
 
 ```rust
@@ -74,7 +74,7 @@ See the [guide](docs/index.md).
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
 | `laravel-rust-purifier-core` | none | — | — | 1.99 |
-| `laravel-rust-purifier` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-purifier` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->

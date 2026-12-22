@@ -6,6 +6,45 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+Requires `laravel-rust` 0.5 (was 0.4).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.5 (was 0.4).
+
+### Added
+
+- A Discord community badge, a "Questions and help" contact in the issue chooser and `SUPPORT.md`.
+- `LICENSES/MIT.txt`, at the root and in `crates/core/`. From kit `v0.3.24` on, `oss-check` requires the MIT licence text next to the upstream's MIT notice, because the port is recorded as `MIT AND LGPL-2.1-or-later` in `parity.toml`. The crates' `include` lists are unchanged, so the files are not packaged.
+
+### Fixed
+
+- The docs site's install command names the current version.
+
+### Migration from 0.3
+
+Update your dependencies in `Cargo.toml`.
+
+Before:
+
+```toml
+[dependencies]
+laravel-rust = "0.4"
+laravel-rust-purifier = "0.3"
+```
+
+After:
+
+```toml
+[dependencies]
+laravel-rust = "0.5"
+laravel-rust-purifier = "0.4"
+```
+
+If you use only `laravel-rust-purifier-core`, update it to `"0.4"`. The core crate remains independent of Laravel.
+
 ## [0.3.1] - 2026-12-22
 
 ### Added
