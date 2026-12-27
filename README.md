@@ -14,7 +14,7 @@ with fuzz targets for HTML, CSS, and URI handling.
 
 ```toml
 [dependencies]
-laravel-rust-purifier = "0.4"
+laravel-rust-purifier = "0.5"
 ```
 
 ```rust
@@ -74,7 +74,7 @@ See the [guide](docs/index.md).
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
 | `laravel-rust-purifier-core` | none | — | — | 1.99 |
-| `laravel-rust-purifier` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
+| `laravel-rust-purifier` | `laravel-rust` 0.7 | 0.7.0 | 0.7.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
